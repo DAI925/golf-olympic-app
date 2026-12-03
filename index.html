@@ -1411,15 +1411,21 @@ renderPlayers(); renderPars(); renderBand();
 <script>
 "use strict";
 /* ================= 連動（ルーム同期） =================
-   保存先: ExtendsClass JSON Storage（登録不要・匿名バケット）
-   作成 POST /bin / 読込 GET /bin/<id> / 更新 PUT /bin/<id> を実測済み。
-   レスポンス末尾に余分なHTMLが付くため、先頭のJSONを括弧対応で切り出して読む。 */
+   保存先: kvdb.io（キーバリュー型ストレージ）。ルーム = バケット内のキーで、
+   キー名がルームコード。作成・更新 POST /<bucket>/<key> / 読込 GET /<bucket>/<key>
+   （404 はルームなし）。kvdb に作れない場合のみ ExtendsClass に作り、その
+   ルームコードには接頭辞 "x-" を付けて区別する（参加・読込・更新は接頭辞で振り分け）。
+   ExtendsClass のレスポンス末尾には余分なHTMLが付くため、先頭のJSONを括弧対応で切り出して読む。 */
 /* FIX2_20261204: 送信セルの見守り（watch）と設定の版数管理（settingsVer）を追加。
    - watch: 自分が送信したセルの値を一定時間手元に控え、後の読み込みで保存先に
      残っているか照合する。消えていれば dirty として載せ直して再送する。
    - settingsVer: 設定はスコアと独立した更新単位。版数の新しい方を採用し、
      古い書き込みで設定が巻き戻らないようにする。 */
+/* FIX3_20261204: 保存先を kvdb.io に切替（フォールバックは ExtendsClass、接頭辞 "x-"） */
+var KVDB_BUCKET = "WV2Mt7LjcdsRA7v6gMVMaw";
+var KVDB_BASE = "https://kvdb.io/" + KVDB_BUCKET;
 var EC_BASE = "https://extendsclass.com/api/json-storage/bin";
+var ROOM_FALLBACK_PREFIX = "x-";
 var SETTINGS_KEYS = ["date", "course", "method", "yen", "roundUnit", "roundMode", "currency", "carryover", "pars", "medalPts", "dpHidden"];
 var WATCH_CONFIRM_MS = 5000;   // 送信後、この時間が過ぎた後の読み込みで残存を確認できたら見守りを終える
 var WATCH_GIVEUP = 3;          // 同じセルへの載せ直しの上限（取り合いになったら諦めて相手を優先）
@@ -1463,19 +1469,54 @@ function extractJson(text){
   }
   return null;
 }
-function storeCreate(payload){
+function isFallbackRoom(id){ return typeof id === "string" && id.indexOf(ROOM_FALLBACK_PREFIX) === 0; }
+function genRoomCode(){
+  var first = "abcdefghjkmnpqrstuvwyz"; // 先頭は x にしない（フォールバック接頭辞と衝突させない）
+  var rest = "abcdefghjkmnpqrstuvwxyz23456789";
+  var code = first.charAt(Math.floor(Math.random() * first.length));
+  for(var i = 0; i < 7; i++) code += rest.charAt(Math.floor(Math.random() * rest.length));
+  return code;
+}
+/* --- kvdb.io（通常の保存先）: キー名 = ルームコード、値 = 状態JSON --- */
+function kvdbSet(code, payload){
+  return fetch(KVDB_BASE + "/" + code, {method:"POST", headers:{"Content-Type":"text/plain;charset=UTF-8"}, body: JSON.stringify(payload)})
+    .then(function(r){ if(!r.ok) throw new Error("kvdb set " + r.status); return r.text(); });
+}
+function kvdbGet(code){
+  return fetch(KVDB_BASE + "/" + code, {cache:"no-store"})
+    .then(function(r){ if(!r.ok) throw new Error("kvdb get " + r.status); return r.text(); })
+    .then(function(t){ var o = extractJson(t); if(!o || typeof o !== "object" || !("scores" in o)) throw new Error("get parse"); return o; });
+}
+/* --- ExtendsClass（フォールバック） --- */
+function ecCreate(payload){
   return fetch(EC_BASE, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(payload)})
     .then(function(r){ if(!r.ok) throw new Error("create " + r.status); return r.text(); })
     .then(function(t){ var o = extractJson(t); if(!o || !o.id) throw new Error("create parse"); return o.id; });
 }
-function storeGet(id){
+function ecGet(id){
   return fetch(EC_BASE + "/" + id + "?t=" + Date.now(), {cache:"no-store"})
     .then(function(r){ if(!r.ok) throw new Error("get " + r.status); return r.text(); })
     .then(function(t){ var o = extractJson(t); if(!o || typeof o !== "object" || !("scores" in o)) throw new Error("get parse"); return o; });
 }
-function storePut(id, payload){
+function ecPut(id, payload){
   return fetch(EC_BASE + "/" + id, {method:"PUT", headers:{"Content-Type":"application/json"}, body: JSON.stringify(payload)})
     .then(function(r){ if(!r.ok) throw new Error("put " + r.status); return r.text(); });
+}
+/* --- 保存アダプタ（同期ロジックはこの3関数だけを使う） --- */
+function storeCreate(payload){
+  var code = genRoomCode();
+  return kvdbSet(code, payload).then(function(){ return code; }, function(){
+    // kvdb に作れない場合のみ ExtendsClass に作り、接頭辞付きコードで区別する
+    return ecCreate(payload).then(function(binId){ return ROOM_FALLBACK_PREFIX + binId; });
+  });
+}
+function storeGet(id){
+  if(isFallbackRoom(id)) return ecGet(id.slice(ROOM_FALLBACK_PREFIX.length));
+  return kvdbGet(id);
+}
+function storePut(id, payload){
+  if(isFallbackRoom(id)) return ecPut(id.slice(ROOM_FALLBACK_PREFIX.length), payload);
+  return kvdbSet(id, payload);
 }
 
 /* ---------- 状態 ⇄ ルームデータ ---------- */
@@ -2072,17 +2113,29 @@ function createRoom(){
   });
 }
 function joinRoom(code, silent){
+  var hadPrefix = /^\s*x-/i.test(String(code || ""));
   code = String(code || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+  if(hadPrefix && code.charAt(0) === "x" && code.length > 1) code = ROOM_FALLBACK_PREFIX + code.slice(1);
   if(!code){ if(!silent) toast("ルームコードを入力してください"); return; }
   setSyncStatus("ルームに接続中…", "wait");
   storeGet(code).then(function(payload){
-    applyPayload(payload);
-    startRoom(code, payload);
-    toast("ルームに参加しました。全員の入力が連動します");
+    enterRoom(code, payload);
   }).catch(function(){
+    if(isFallbackRoom(code)){ joinFail(); return; }
+    // 切替前の ExtendsClass 時代のコードでも入れるよう、そちらも探す
+    ecGet(code).then(function(payload){
+      enterRoom(ROOM_FALLBACK_PREFIX + code, payload);
+    }).catch(function(){ joinFail(); });
+  });
+  function enterRoom(id, payload){
+    applyPayload(payload);
+    startRoom(id, payload);
+    toast("ルームに参加しました。全員の入力が連動します");
+  }
+  function joinFail(){
     setSyncStatus("ルームが見つかりませんでした", "off");
     if(!silent) toast("ルームが見つかりませんでした。コードを確認してください");
-  });
+  }
 }
 function leaveRoom(){
   roomId = null; roomRev = 0; basePayload = null; lastSignature = ""; pendingRemote = null; everConnected = false; dirtyMap = {};

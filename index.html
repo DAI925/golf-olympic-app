@@ -1,0 +1,1758 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>ゴルフスコアアプリ（連動版）</title>
+<style>
+:root{
+--bg:#f4f6f1; --surface:#ffffff; --surface2:#eef2e8; --ink:#1c2a1e; --ink2:#4c5b4f;
+--line:#d7ded0; --green:#1d5c33; --green-d:#144325; --green-soft:#e3efe2;
+--gold:#b8860b; --gold-bg:#fdf3d7; --red:#b3372a; --blue:#1f5fa6;
+--chip:#e8eee3; --shadow:0 1px 3px rgba(20,50,25,.12);
+--radius:14px;
+}
+@media (prefers-color-scheme: dark){
+:root{
+--bg:#10160f; --surface:#1a221a; --surface2:#222b21; --ink:#e8efe6; --ink2:#a9b8a6;
+--line:#37442f; --green:#3f9e5f; --green-d:#2c7a45; --green-soft:#24382a;
+--gold:#e0aa3e; --gold-bg:#3a3013; --red:#e0685a; --blue:#6aa5dd;
+--chip:#26301f; --shadow:0 1px 3px rgba(0,0,0,.4);
+}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",-apple-system,"Segoe UI",sans-serif;
+font-size:16px;line-height:1.55;padding-bottom:env(safe-area-inset-bottom)}
+button,[role="button"],select,input:not([type="checkbox"]){min-height:44px}
+button{font:inherit;cursor:pointer}
+input,select{font:inherit;color:var(--ink)}
+.wrap{max-width:860px;margin:0 auto;padding:0 14px 40px}
+
+/* Header band */
+.band{background:var(--green-d);color:#fff;padding:18px 14px 14px}
+@media (prefers-color-scheme: dark){.band{background:#0e2f1a}}
+.band-in{max-width:860px;margin:0 auto}
+.band h1{margin:0;font-size:22px;font-weight:800;letter-spacing:.02em;display:flex;align-items:center;gap:10px}
+.band h1.ball{width:30px;height:30px;border-radius:50%;background:#fff;color:var(--green-d);
+display:inline-flex;align-items:center;justify-content:center;font-size:17px;flex:none}
+.band p{margin:6px 0 0;font-size:13px;opacity:.88}
+.band.meta-line{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
+.band.meta-line span{background:rgba(255,255,255,.16);border-radius:999px;padding:3px 10px;font-size:12.5px}
+
+/* Tabs */
+nav.tabs{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--line);
+display:flex;overflow-x:auto;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{flex:1 1 0;border:0;background:none;padding:12px 4px;font-size:14.5px;font-weight:700;
+color:var(--ink2);border-bottom:3px solid transparent;min-height:48px;white-space:nowrap}
+@media (max-width:480px){ nav.tabs button{font-size:12.5px;padding:12px 2px} }
+nav.tabs button.on{color:var(--green);border-bottom-color:var(--green)}
+@media (prefers-color-scheme: dark){nav.tabs button.on{color:#7cc793}}
+
+section.view{display:none;padding-top:16px}
+section.view.on{display:block}
+h2.sec{font-size:18px;margin:22px 0 10px;display:flex;align-items:center;gap:8px}
+h2.sec:first-child{margin-top:4px}
+h2.sec.no{background:var(--green);color:#fff;width:24px;height:24px;border-radius:7px;
+display:inline-flex;align-items:center;justify-content:center;font-size:13px;flex:none}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+padding:14px;box-shadow:var(--shadow);margin-bottom:12px}
+.hint{font-size:13px;color:var(--ink2)}
+label.fl{display:block;font-size:13px;font-weight:700;color:var(--ink2);margin:10px 0 4px}
+label.fl:first-child{margin-top:0}
+input[type="text"],input[type="date"],input[type="number"],select{
+width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface)}
+input:focus,select:focus{outline:2px solid var(--green);outline-offset:0;border-color:var(--green)}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:11px;
+border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font-weight:700;
+padding:10px 16px;font-size:15px;text-decoration:none}
+.btn.primary{background:var(--green);border-color:var(--green);color:#fff}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#fff}
+.btn.danger{color:var(--red);border-color:var(--red)}
+.btn.small{min-height:38px;padding:6px 12px;font-size:13.5px}
+.btn:disabled{opacity:.45;cursor:default}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+
+/* Players setup */
+.player-row{display:flex;gap:8px;align-items:flex-end;margin-bottom:10px}
+.player-row.nm{flex:1.6}.player-row.hc{flex:.8}
+.player-row.del{flex:none;width:44px;padding:0;font-size:18px}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:11px;overflow:hidden}
+.seg button{flex:1;border:0;background:var(--surface);font-weight:700;color:var(--ink2);min-height:44px}
+.seg button.on{background:var(--green);color:#fff}
+#segCount{flex-wrap:wrap}
+#segCount button{flex:1 1 13%;min-width:48px;border-right:1px solid var(--line)}
+#segCount button:last-child{border-right:0}
+@media (max-width:480px){#segCount button{flex:1 1 22%;font-size:14px}}
+
+/* Par editor */
+.par-grid{display:grid;grid-template-columns:repeat(9,1fr);gap:6px}
+.par-cell{text-align:center}
+.par-cell.hl{font-size:11px;color:var(--ink2);font-weight:700}
+.par-cell button{width:100%;border:1.5px solid var(--line);background:var(--surface2);border-radius:9px;
+font-weight:800;font-size:16px;min-height:42px;color:var(--ink)}
+.par-cell button:active{background:var(--green-soft)}
+.par-total{font-weight:800;margin-top:8px;font-size:14px}
+
+/* Hole picker */
+.hole-nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.hole-nav button{width:44px;height:44px;min-height:44px;border-radius:11px;border:1.5px solid var(--line);
+background:var(--surface);font-weight:800;font-size:15px;color:var(--ink);position:relative}
+.hole-nav button.on{background:var(--green);border-color:var(--green);color:#fff}
+.hole-nav button.done::after{content:"";position:absolute;left:50%;bottom:4px;transform:translateX(-50%);
+width:6px;height:6px;border-radius:50%;background:var(--gold)}
+.hole-nav button.on.done::after{background:#ffd97a}
+.hole-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.hole-head.big{font-size:26px;font-weight:900}
+.hole-head.par{font-size:15px;font-weight:700;color:var(--ink2)}
+.hole-head.prog{margin-left:auto;font-size:13px;color:var(--ink2);font-weight:700}
+
+/* Score entry per player */
+.entry{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);
+padding:12px;margin-bottom:10px;box-shadow:var(--shadow)}
+.entry.who{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.entry.who.nm{font-weight:800;font-size:16.5px}
+.entry.who.diff{margin-left:auto;font-weight:900;font-size:15px}
+.diff.under{color:var(--red)}.diff.over{color:var(--blue)}.diff.even{color:var(--ink2)}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper.lab{width:52px;font-size:13px;font-weight:700;color:var(--ink2);flex:none}
+.stepper button{width:52px;height:52px;min-height:52px;border-radius:13px;border:1.5px solid var(--line);
+background:var(--surface2);font-size:24px;font-weight:800;color:var(--ink);flex:none}
+.stepper button:active{background:var(--green-soft)}
+.stepper.val{flex:1;text-align:center;font-size:30px;font-weight:900;min-width:44px}
+.stepper.val.empty{color:var(--ink2);font-size:20px}
+.stepper +.stepper{margin-top:8px}
+.quick{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.quick button{flex:1;min-width:52px;min-height:40px;border-radius:9px;border:1.5px solid var(--line);
+background:var(--surface);font-weight:700;font-size:14px;color:var(--ink)}
+.quick button:active{background:var(--green-soft)}
+.quick button.on{background:var(--green);border-color:var(--green);color:#fff}
+.putt-quick{margin-top:6px}
+.putt-quick button{min-width:44px;font-size:13px}
+
+/* Medals */
+.medals{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
+.medals.mlab{font-size:12.5px;font-weight:700;color:var(--gold);margin-bottom:6px}
+.medal-row{display:flex;gap:6px;flex-wrap:wrap}
+.medal{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 12px;
+font-weight:800;font-size:14px;min-height:40px;color:var(--ink)}
+.medal small{font-weight:700;color:var(--ink2);font-size:11.5px}
+.medal.on-diamond{background:#e6f4fb;border-color:#4aa3d8;color:#0d5a8a}
+.medal.on-platinum{background:#eef3f6;border-color:#7d99a8;color:#2f4a59}
+.medal.on-gold{background:var(--gold-bg);border-color:var(--gold);color:#7a5a06}
+@media (prefers-color-scheme: dark){.medal.on-gold{color:#f0cd7e}.medal.on-diamond{color:#9fd3f2}.medal.on-platinum{color:#bcd6e2}}
+.medal.on-silver{background:#eef0f2;border-color:#9aa3ab;color:#4a545c}
+.medal.on-bronze{background:#fbeadd;border-color:#c47b4a;color:#8a4d1d}
+.medal.on-iron{background:#e8e8e8;border-color:#6f6f6f;color:#3d3d3d}
+.medal.on-sand{background:#fdf0d5;border-color:#d9a83c;color:#7d5d10}
+.medal.on-nearpin{background:#e2f2e6;border-color:#3d9970;color:#14532d}
+.medal.on-keshi{background:#fbe7e7;border-color:#c45a5a;color:#7d2323}
+.medal.on-sao{background:#fff1e0;border-color:#d9822b;color:#7d4a10}
+@media (prefers-color-scheme: dark){
+.medal.on-silver{color:#cfd6db}.medal.on-bronze{color:#eda970}.medal.on-iron{color:#c9c9c9}.medal.on-sand{color:#eec96a}
+.medal.on-nearpin{color:#7fd6a4}.medal.on-keshi{color:#f0a3a3}.medal.on-sao{color:#f5bc72}
+}
+.sao-note{font-size:12.5px;color:var(--ink2);margin:6px 0 0;font-weight:700}
+.sao-note.win{color:var(--green)}
+.sao-note.lose{color:var(--red)}
+.double-badge{display:inline-flex;align-items:center;background:var(--gold);color:#fff;font-weight:900;font-size:13px;border-radius:999px;padding:4px 10px;letter-spacing:.02em}
+.hole-nav button.double{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.hole-nav button .x2{display:block;font-size:9px;line-height:1;color:var(--gold);font-weight:900;margin-top:1px}
+.hole-nav button.on .x2{color:#ffd97a}
+
+/* Scorecard table */
+.sc-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+table.sc{border-collapse:collapse;width:100%;min-width:560px;font-size:13.5px}
+table.sc th,table.sc td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:center;white-space:nowrap}
+table.sc th{background:var(--surface2);font-size:12px;color:var(--ink2)}
+table.sc td.nm,table.sc th.nm{text-align:left;font-weight:800;position:sticky;left:0;background:var(--surface);max-width:92px;overflow:hidden;text-overflow:ellipsis}
+table.sc th.nm{background:var(--surface2)}
+table.sc td.tot{font-weight:900;background:var(--surface2)}
+table.sc.sub{font-size:11px;color:var(--ink2)}
+.mark-birdie{color:var(--red);font-weight:900}
+.mark-bogey{color:var(--blue);font-weight:700}
+.dp-dot{color:var(--gold);font-weight:900}
+
+/* Results */
+table.rank{border-collapse:collapse;width:100%;font-size:15px}
+table.rank th,table.rank td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right}
+table.rank th{font-size:12.5px;color:var(--ink2);text-align:right}
+table.rank td:first-child,table.rank th:first-child{text-align:center;width:44px}
+table.rank td:nth-child(2),table.rank th:nth-child(2){text-align:left;font-weight:800}
+table.rank tr.top td{background:var(--gold-bg);font-weight:800}
+.crown{font-size:15px}
+.settle-item{display:flex;align-items:center;gap:8px;padding:11px 4px;border-bottom:1px solid var(--line);font-size:16px;flex-wrap:wrap}
+.settle-item:last-child{border-bottom:0}
+.settle-item.amt{margin-left:auto;font-weight:900;font-size:18px}
+.settle-item.arrow{color:var(--ink2);font-weight:800}
+.balance-row{display:flex;justify-content:space-between;padding:8px 4px;border-bottom:1px solid var(--line);font-size:15px}
+.balance-row.v{font-weight:900}
+.plus{color:var(--green)}.minus{color:var(--red)}
+@media (prefers-color-scheme: dark){.plus{color:#7cc793}}
+.medal-counts{display:flex;gap:5px;flex-wrap:wrap;font-size:12.5px}
+.medal-counts span{background:var(--chip);border-radius:999px;padding:2px 9px;font-weight:700}
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:560px){.settings-grid{grid-template-columns:1fr}}
+.medal-pts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.medal-pts.mp label{font-size:12.5px;font-weight:700;color:var(--ink2);display:block;margin-bottom:3px}
+textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px;background:var(--surface);
+color:var(--ink);font:inherit;font-size:13.5px;min-height:150px}
+#confirmBar{position:fixed;left:12px;right:12px;bottom:16px;z-index:60;background:var(--surface);
+border:1.5px solid var(--red);border-radius:14px;padding:14px;box-shadow:0 6px 24px rgba(0,0,0,.28);
+display:none;max-width:560px;margin:0 auto}
+#confirmBar.show{display:block}
+#confirmBar p{margin:0 0 10px;font-weight:700;font-size:15px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--green-d);
+color:#fff;padding:11px 20px;border-radius:999px;font-weight:700;font-size:14.5px;opacity:0;pointer-events:none;
+transition:.25s;z-index:50;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.prog-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.prog-head .nm{font-weight:900;font-size:17px}
+.prog-badge{background:var(--chip);border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:800}
+.prog-badge.done{background:var(--green);color:#fff}
+.prog-pts{margin-left:auto;font-weight:900;font-size:19px;white-space:nowrap}
+.prog-pts small{font-size:11px;font-weight:700;color:var(--ink2)}
+.prog-row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:14.5px}
+.prog-row:last-child{border-bottom:0}
+.prog-row b{font-weight:800}
+.empty-note{padding:22px 14px;text-align:center;color:var(--ink2);font-size:14.5px}
+.foot-note{margin-top:20px;font-size:12.5px;color:var(--ink2);text-align:center}
+.hole-move{display:flex;gap:8px;margin-top:6px}
+.hole-move.btn{flex:1}
+@media print{
+nav.tabs,.band p,.btn-row,.hole-move,.no-print{display:none!important}
+section.view{display:block!important}
+body{background:#fff}
+}
+
+/* Room sync (linked version) */
+.room-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.sync-pill{background:var(--chip);border-radius:999px;padding:3px 11px;font-size:12.5px;font-weight:800}
+.sync-pill.live{background:var(--green);color:#fff}
+.sync-pill.wait{background:var(--gold-bg);color:var(--gold);border:1px solid var(--gold)}
+.sync-pill.off{background:#fbe7e7;color:var(--red);border:1px solid var(--red)}
+.entry.mine{border:2px solid var(--green);box-shadow:0 0 0 3px var(--green-soft)}
+.me-badge{background:var(--green);color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800}
+.room-code-box{font-size:16px;background:var(--surface2);border:1.5px dashed var(--green);border-radius:10px;padding:10px 12px;text-align:center}
+.room-code-box b{font-size:21px;letter-spacing:.06em}
+</style>
+</head>
+<body>
+
+<header class="band">
+<div class="band-in">
+<h1><span class="ball">⛳</span>ゴルフスコア＆オリンピック精算（連動版）</h1>
+<p>全員が同じリンクを開いて各自入力すると、スコアとオリンピックの経過がリアルタイムで全員に連動します。順位と精算までこのページで完結します。</p>
+<div class="meta-line" id="bandMeta"></div>
+</div>
+</header>
+
+<nav class="tabs" role="tablist">
+<button data-view="setup" class="on">① セットアップ</button>
+<button data-view="input">② スコア入力</button>
+<button data-view="progress">③ 経過</button>
+<button data-view="card">④ スコアカード</button>
+<button data-view="result">⑤ 順位・精算</button>
+</nav>
+
+<div class="wrap">
+
+<!-- ============ SETUP ============ -->
+<section class="view on" id="view-setup">
+<h2 class="sec"><span class="no">連</span>連動ルーム（全員で同時入力）</h2>
+<div class="card room-card" id="roomCard">
+<div class="room-head"><b>みんなで連動入力</b><span class="sync-pill" id="syncPill">単独モード（ルーム未参加）</span></div>
+<p class="hint" style="margin-top:0">ルームを作るとルームコードが発行されます。このページのリンク（画面の共有機能で送れます）とルームコードを全員に伝えると、全員が同じルームに入って、各自の入力が数秒で全員の画面に反映されます。登録は全員不要です。ルームに参加していない場合は、これまでどおり単独でも使えます。</p>
+<div id="roomSoloUI">
+<div class="btn-row" style="margin-top:0">
+<button class="btn primary" id="btnCreateRoom" style="flex:1">ルームを作る（連動を開始）</button>
+</div>
+<label class="fl">参加コードで入る（リンクが開けない場合）</label>
+<div class="row">
+<input type="text" id="inJoinCode" placeholder="ルームコードを入力" autocomplete="off">
+<button class="btn" id="btnJoinRoom" style="flex:none;padding:10px 20px">入る</button>
+</div>
+</div>
+<div id="roomActiveUI" style="display:none">
+<div class="room-code-box">ルームコード　<b id="roomCodeText"></b></div>
+<div class="btn-row">
+<button class="btn primary small" id="btnCopyCode">コードをコピー</button>
+</div>
+<p class="hint">参加の手順：①このページのリンクを画面の共有機能で全員に送る　②ルームコードも全員に伝える　③参加者はページを開き、「参加コード」欄にコードを入力すると同じルームに入れます。共有リンクの末尾に「#r=コード」を付けて送ると、開くだけで自動で参加できます。</p>
+<label class="fl">あなたは誰ですか？（自分の名前を選んでください）</label>
+<select id="myPiSelect"></select>
+<p class="hint">自分の名前を選ぶと、スコア入力で自分のカードが目立つようになります。他の人の分を入力・修正することもできます（スコアキーパー役）。名前は上のプレイヤー設定で変更できます。</p>
+<p class="hint">同期状態：<span class="sync-status-text">—</span></p>
+<div class="btn-row">
+<button class="btn small" id="btnSyncNow">今すぐ同期</button>
+<button class="btn danger small" id="btnLeaveRoom">ルームから抜ける</button>
+</div>
+</div>
+<p class="hint" style="margin-bottom:0">⚠ ルームコード（リンク）を知っている人は誰でも内容を見たり編集したりできます。住所・電話番号などの個人情報は入力しないでください。同期には外部の無料ストレージを使っているため、長期間使わないルームのデータは消える場合があります。大事な結果は「順位・精算」タブの共有テキストで残してください。</p>
+</div>
+
+<h2 class="sec"><span class="no">1</span>ラウンド情報</h2>
+<div class="card">
+<div class="row">
+<div><label class="fl" for="inDate">日付</label><input type="date" id="inDate"></div>
+<div><label class="fl" for="inCourse">コース名</label><input type="text" id="inCourse" placeholder="例：サイアムCC オールドコース"></div>
+</div>
+<label class="fl">順位の決め方</label>
+<div class="seg" id="segMethod">
+<button data-m="hdcp" class="on">持ちハンデ</button>
+<button data-m="dp">ダブルペリア</button>
+<button data-m="gross">グロス</button>
+</div>
+<p class="hint" id="methodHint" style="margin:8px 0 0">各プレイヤーの持ちハンデを引いてネットで順位を決めます。</p>
+</div>
+
+<h2 class="sec"><span class="no">2</span>プレイヤー（5人打ち対応）</h2>
+<div class="card">
+<label class="fl" style="margin-top:0">人数を選ぶ（タップで切替）</label>
+<div class="seg" id="segCount" style="margin-bottom:14px">
+<button data-n="2">2名</button>
+<button data-n="3">3名</button>
+<button data-n="4">4名</button>
+<button data-n="5" class="on">5名</button>
+<button data-n="6">6名</button>
+<button data-n="7">7名</button>
+<button data-n="8">8名</button>
+</div>
+<div id="playerList"></div>
+<div class="btn-row">
+<button class="btn small" id="btnAddPlayer">＋ プレイヤーを追加</button>
+</div>
+<p class="hint" style="margin-bottom:0">標準は5人打ち（5名）です。2〜8名まで対応し、スコア入力・スコアカード・順位・オリンピック精算すべて人数分で自動計算します。<b>5人打ちのときはダイヤモンドが8点</b>になります（通常は7点）。また<b>5人打ちのときはプラチナが5点</b>になります。人数を変えると自動で切り替わります。ハンデは「持ちハンデ」方式のときだけ使います（小数可）。ダブルペリア・グロスでは自動計算・不使用です。</p>
+<p class="hint" id="diamondNote" style="margin:8px 0 0;font-weight:700;color:var(--green)"></p>
+</div>
+
+<h2 class="sec"><span class="no">3</span>各ホールのパー</h2>
+<div class="card">
+<p class="hint" style="margin-top:0">数字をタップすると 3→4→5 と切り替わります。コースに合わせて変更してください。</p>
+<div style="font-weight:800;font-size:13px;color:var(--ink2);margin-bottom:4px">OUT（1〜9番）</div>
+<div class="par-grid" id="parOut"></div>
+<div style="font-weight:800;font-size:13px;color:var(--ink2);margin:12px 0 4px">IN（10〜18番）</div>
+<div class="par-grid" id="parIn"></div>
+<div class="par-total" id="parTotal"></div>
+<div class="btn-row">
+<button class="btn small" id="btnParStd">標準（パー72）に戻す</button>
+</div>
+</div>
+
+<div class="btn-row">
+<button class="btn primary" id="btnStart" style="flex:1">スコア入力をはじめる →</button>
+</div>
+<div class="btn-row">
+<button class="btn danger small" id="btnReset">入力をすべてリセット</button>
+</div>
+<p class="foot-note">連動版：ルームに参加すると全員の入力が自動で同期されます。ルームに参加しない場合は単独モードとして使えます（その場合、入力は他の人に共有されません）。</p>
+</section>
+
+<!-- ============ INPUT ============ -->
+<section class="view" id="view-input">
+<div class="card" id="inputRoomBar" style="padding:10px 12px">
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+<span class="sync-status-text" style="font-weight:700;font-size:13.5px">単独モード（ルーム未参加）</span>
+<span style="flex:1"></span>
+<label for="myPiSelect2" style="font-size:13px;font-weight:700">自分：</label>
+<select id="myPiSelect2" style="width:auto;min-width:132px;flex:none"></select>
+<button class="btn small" id="btnFocusMine" style="flex:none">自分だけ表示</button>
+</div>
+</div>
+<div class="hole-nav" id="holeNav"></div>
+<div class="card" style="padding-bottom:8px">
+<div class="hole-head">
+<span class="big" id="holeTitle">1番ホール</span>
+<span class="par" id="holePar"></span>
+<span class="double-badge" id="holeDoubleBadge" style="display:none">ポイント2倍</span>
+<span class="prog" id="holeProg"></span>
+</div>
+<p class="hint" style="margin:0 0 6px">打数・パット数を入力し、該当すればオリンピックのメダルをタップしてください（同じメダルは1ホール1人まで・1人1枚まで、タップで取消。別の人が同じメダルを付けると、前の人からは自動で外れます）。プラチナは5人打ちのときだけ付けられます。特別ルール（ニアピン・消し・サオ）はメダルと重ねて付けられます。バーディー3点・イーグル10点はスコアから自動で点数が付きます。<b>打数を入れていないホールのポイントは精算に入りません。</b><b>9番・18番ホールは全てのポイントが2倍</b>になります（メダル／バーディー／イーグル／ニアピン／消し／サオのプラスもマイナスも2倍）。<span id="inputDiamondNote"></span></p>
+</div>
+<div id="entryList"></div>
+<div class="hole-move">
+<button class="btn" id="btnPrevHole">← 前のホール</button>
+<button class="btn primary" id="btnNextHole">次のホール →</button>
+</div>
+<div class="btn-row">
+<button class="btn" id="btnToProgress" style="flex:1">現在の経過を見る</button>
+<button class="btn gold" id="btnToResult" style="flex:1">順位・精算を見る →</button>
+</div>
+</section>
+
+<!-- ============ PROGRESS ============ -->
+<section class="view" id="view-progress">
+<h2 class="sec"><span class="no">3</span>現在の経過</h2>
+<p class="hint" style="margin-top:0">プレー中の途中経過です。入力済みホールだけで計算した<b>暫定</b>の値で、順位は確定ではありません。確定順位は18ホールすべて入力したあと「順位・精算」タブに出ます。ここでの暫定順位は、対パー（入力済みホールのパーとの差）の順です。</p>
+<div id="progressBody"></div>
+</section>
+
+<!-- ============ CARD ============ -->
+<section class="view" id="view-card">
+<h2 class="sec"><span class="no">4</span>スコアカード</h2>
+<div id="cardTables"></div>
+<p class="hint">○＝バーディー以下（赤字）、△＝ボギー以上（青字）。<span class="dp-dot">●</span> はダブルペリアの隠しホールです。「順位・精算」タブで隠しホールを選び直せます。「特別」行の記号は、イ＝イーグル、バ＝バーディー、ニ＝ニアピン、消＝消し、サ＝サオです。<b>9番・18番は全ポイント2倍</b>で計算されています（見出しに「×2」と表示）。</p>
+</section>
+
+<!-- ============ RESULT ============ -->
+<section class="view" id="view-result">
+<h2 class="sec"><span class="no">5</span>順位表</h2>
+<div class="card" id="rankCard"></div>
+
+<div class="card" id="dpCard">
+<label class="fl" style="margin-top:0">ダブルペリア隠しホール（12ホール）</label>
+<p class="hint" style="margin:0 0 8px">現在 <b id="dpCount"></b> ホール選択中です。タップで切替、または自動で選び直せます。</p>
+<p class="hint" id="dpWarn" style="margin:0 0 8px;color:var(--red);font-weight:700;display:none"></p>
+<div class="hole-nav" id="dpNav" style="margin-bottom:8px"></div>
+<div class="btn-row" style="margin-top:0">
+<button class="btn small" id="btnDpRandom">ランダムに選び直す</button>
+</div>
+</div>
+
+<h2 class="sec"><span class="no">6</span>オリンピック精算</h2>
+<div class="card">
+<div class="settings-grid">
+<div><label class="fl" style="margin-top:0">通貨</label>
+<div class="seg" id="segCurrency">
+<button data-cur="JPY" class="on">円（¥）</button>
+<button data-cur="THB">バーツ（฿）</button>
+</div></div>
+<div><label class="fl" for="inYen" id="yenLabel">1点あたりの金額（円）</label><input type="number" id="inYen" min="0" step="10" inputmode="numeric"></div>
+<div><label class="fl" for="inRoundUnit">端数処理の単位</label>
+<select id="inRoundUnit">
+<option value="1">1円単位（端数なし）</option>
+<option value="10">10円単位</option>
+<option value="50">50円単位</option>
+<option value="100">100円単位</option>
+<option value="500">500円単位</option>
+</select></div>
+<div><label class="fl" for="inRoundMode">端数の丸め方</label>
+<select id="inRoundMode">
+<option value="round">四捨五入</option>
+<option value="floor">切り捨て</option>
+<option value="ceil">切り上げ</option>
+</select></div>
+</div>
+<label class="fl">メダル・特別ルールの点数（基本点／9番・18番は2倍）</label>
+<div class="medal-pts" id="medalPts"></div>
+<label class="fl">ニアピンのキャリーオーバー</label>
+<div class="seg" id="segCarry">
+<button data-c="on" class="on">あり</button>
+<button data-c="off">なし</button>
+</div>
+<p class="hint" style="margin-bottom:0">ルール：<b>9番・18番ホールは全てのポイントが2倍</b>です。メダル、バーディー、イーグル、ニアピン、消し、サオ（成功の＋も失敗の−も）がすべて2倍になります。上の点数欄は1倍時の基本点で、9番・18番では自動で2倍にして集計します。たとえば5人打ちのダイヤ（8点）は9番・18番では16点です。<b>ダイヤモンドは5人打ちのとき8点、通常（5人以外）は7点</b>で、人数に合わせて自動で切り替わります（上の点数欄にも自動で反映されます）。<b>プラチナは5人打ちのとき5点</b>で、5人打ちでは自動で5点に固定されます（9番・18番では10点）。バーディー・イーグルはスコアから自動判定します（バーディー3点・イーグル10点、イーグルはバーディーと重複しません）。同じメダルは1ホールにつき1人だけが付けられます。プラチナは5人打ちのときだけ使えます。打数を入力していないホールのポイントは精算に入りません。サオは、付けたホールで1パットなら＋点数、3パット以上なら−点数、2パットは0点、0パット（チップイン）は対象外で0点です。ニアピンは1ホール1人まで。キャリーオーバー「あり」では、パー3ホールでニアピン獲得者がいないと、その点数は次のパー3ホールへ繰り越し、獲得した人がまとめて受け取ります（最後まで残った分は流れます）。<b>消しの点も連動します</b>：パー3ホールで付けた消しはその場では付かず、ニアピンの山に積み上がって一緒に持ち越され、ニアピン獲得者がまとめて受け取ります（パー3以外で付けた消しは通常どおりその場で付きます）。パー3以外で付けたニアピンは通常の点数です。消しは1ホール1回までです（9番・18番では2倍）。<br>精算は「平均点との差 × 1点の金額」で計算し、支払いの受け渡しが最小回数になるよう組み合わせます。通貨は円とバーツ（THB）を切り替えられます。端数処理で合計がずれる場合は、残差を単位ずつ振り分けて調整するので、小さい金額が大きな精算に化けることはありません。</p>
+</div>
+
+<div class="card" id="olymCard"></div>
+
+<h2 class="sec"><span class="no">7</span>結果をシェア</h2>
+<div class="card">
+<p class="hint" style="margin-top:0">順位と精算結果をテキストにまとめます。LINEなどに貼ってそのまま送れます。</p>
+<textarea id="shareText" readonly></textarea>
+<div class="btn-row">
+<button class="btn primary" id="btnCopy">テキストをコピー</button>
+<button class="btn" id="btnRefreshText">テキストを作り直す</button>
+</div>
+</div>
+</section>
+
+</div>
+
+<div id="confirmBar" role="alertdialog" aria-modal="false"><p id="confirmMsg"></p><div class="btn-row" style="margin-top:0"><button class="btn danger" id="confirmYes" style="flex:1">削除する</button><button class="btn" id="confirmNo" style="flex:1">やめる</button></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ================= State (in-memory only: share version) ================= */
+var MEDALS = [
+{key:"diamond", name:"ダイヤ", pts:7},
+{key:"platinum", name:"プラチナ", pts:5},
+{key:"gold", name:"金", pts:3},
+{key:"silver", name:"銀", pts:2},
+{key:"bronze", name:"銅", pts:1},
+{key:"iron", name:"鉄", pts:0},
+{key:"sand", name:"砂", pts:3}
+];
+var SPECIALS = [
+{key:"nearpin", name:"ニアピン"},
+{key:"keshi", name:"消し"},
+{key:"sao", name:"サオ"}
+];
+var POINT_ITEMS = MEDALS.concat([
+{key:"birdie", name:"バーディー"},
+{key:"eagle", name:"イーグル"},
+{key:"nearpin", name:"ニアピン"},
+{key:"keshi", name:"消し"},
+{key:"sao", name:"サオ（±）"}
+]);
+var STD_PAR = [4,4,3,5,4,4,3,4,5, 4,5,3,4,4,5,3,4,4]; // total 72
+var state = {
+date: "", course: "", method: "hdcp",
+players: [ {name:"プレイヤー1", hdcp:0},{name:"プレイヤー2", hdcp:0},{name:"プレイヤー3", hdcp:0},{name:"プレイヤー4", hdcp:0},{name:"プレイヤー5", hdcp:0}],
+pars: STD_PAR.slice(),
+// scores[pi][hi] = {s: strokes|null, p: putts|null, m: medalKey|null}
+scores: [],
+hole: 0,
+yen: 100, roundUnit: 100, roundMode: "round", currency: "JPY",
+medalPts: {diamond:8, platinum:5, gold:3, silver:2, bronze:1, iron:0, sand:3, birdie:3, eagle:10, nearpin:3, keshi:1, sao:3},
+carryover: true,
+dpHidden: []
+};
+function blankScores(n){ var a=[]; for(var i=0;i<n;i++){ var r=[]; for(var h=0;h<18;h++) r.push({s:null,p:null,m:null,np:false,kh:false,sao:false}); a.push(r);} return a;}
+state.scores = blankScores(state.players.length);
+function syncDiamondPts(){ state.medalPts.diamond = state.players.length===5 ? 8 : 7; if(state.players.length===5) state.medalPts.platinum = 5; }
+function diamondLabel(){ return state.players.length===5 ? "ダイヤ 8点（5人打ち）" : "ダイヤ 7点（通常）"; }
+function platinumLabel(){ return state.players.length===5 ? "プラチナ 5点（5人打ち）" : "プラチナ "+state.medalPts.platinum+"点"; }
+function isDoubleHole(h){ return h===8 || h===17; }
+function holeFactor(h){ return isDoubleHole(h) ? 2 : 1; }
+function randomHidden(){
+// 6 holes from OUT, 6 from IN (standard double peoria)
+function pick(from){ var c=from.slice(); for(var i=c.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)); var t=c[i];c[i]=c[j];c[j]=t;} return c.slice(0,6);}
+var out=[],inn=[],i; for(i=0;i<9;i++) out.push(i); for(i=9;i<18;i++) inn.push(i);
+state.dpHidden = pick(out).concat(pick(inn)).sort(function(a,b){return a-b;});
+}
+randomHidden();
+
+/* ================= Helpers ================= */
+function $(id){ return document.getElementById(id);}
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function curUnit(){ return state.currency==="THB" ? "バーツ" : "円"; }
+function fmtYen(n){ var sign = n<0?"−":""; return sign + Math.abs(n).toLocaleString("ja-JP") + curUnit();}
+function toast(msg){ var t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._tm); t._tm=setTimeout(function(){t.classList.remove("show");},2200);}
+var pendingConfirmFn=null;
+function askConfirm(msg, yesLabel, fn){
+$("confirmMsg").textContent=msg; $("confirmYes").textContent=yesLabel;
+pendingConfirmFn=fn; $("confirmBar").classList.add("show");
+}
+$("confirmYes").addEventListener("click", function(){
+var f=pendingConfirmFn; pendingConfirmFn=null; $("confirmBar").classList.remove("show"); if(f) f();
+});
+$("confirmNo").addEventListener("click", function(){
+pendingConfirmFn=null; $("confirmBar").classList.remove("show");
+});
+function playerHasData(pi){
+return state.scores[pi].some(function(c){ return c.s!=null||c.p!=null||c.m||c.np||c.kh||c.sao;});
+}
+function playerTotals(pi){
+var out=0,inn=0,outN=0,innN=0,putts=0,entered=0,h;
+for(h=0;h<18;h++){ var sc=state.scores[pi][h]; if(sc.s!=null){ entered++; if(h<9){out+=sc.s;outN++;} else {inn+=sc.s;innN++;} if(sc.p!=null) putts+=sc.p; }}
+return {out:out, inn:inn, gross:out+inn, outN:outN, innN:innN, putts:putts, entered:entered};
+}
+function parTotal(){ return state.pars.reduce(function(a,b){return a+b;},0);}
+function parHalf(first){ var s=0,i; for(i=first;i<first+9;i++) s+=state.pars[i]; return s;}
+function fmtPts(x){ return (Math.round(x*10)/10).toLocaleString("ja-JP");}
+/* Nearpin + keshi allocation.
+   Carryover ON: on par-3 holes, the nearpin points AND that hole's keshi points
+   are pooled together; the nearpin winner takes the whole pool. If nobody wins
+   the nearpin, the pool (including the doubled 9/18 amount) carries to the next
+   par-3 hole. Any pool left at the end is lost. On non-par-3 holes, nearpin and
+   keshi pay out directly. Entries on holes without strokes never count. */
+function poolAlloc(){
+var n=state.players.length, baseNP=state.medalPts.nearpin||0, keshiPts=state.medalPts.keshi||0;
+var npPer=[], khPer=[], npTot=[], holes=[], i, h, j;
+for(i=0;i<n;i++){ var a=[],b=[]; for(h=0;h<18;h++){ a.push(0); b.push(0);} npPer.push(a); khPer.push(b); npTot.push(0); holes.push(0);}
+function winnersAt(hh){ var w=[]; for(var k=0;k<n;k++){ var c=state.scores[k][hh]; if(c.np && c.s!=null) w.push(k);} return w;}
+function payKeshiDirect(hh){ for(var k=0;k<n;k++){ var c=state.scores[k][hh]; if(c.kh && c.s!=null) khPer[k][hh]+=keshiPts*holeFactor(hh);} }
+function keshiSum(hh){ var s=0; for(var k=0;k<n;k++){ var c=state.scores[k][hh]; if(c.kh && c.s!=null) s+=keshiPts*holeFactor(hh);} return s;}
+if(!state.carryover){
+for(h=0;h<18;h++){
+var p=baseNP*holeFactor(h);
+winnersAt(h).forEach(function(pi){ npPer[pi][h]+=p; npTot[pi]+=p; holes[pi]++;});
+payKeshiDirect(h);
+}
+return {npPerHole:npPer, khPerHole:khPer, npPts:npTot, holes:holes, leftover:0};
+}
+var pool=0;
+for(h=0;h<18;h++){
+var w=winnersAt(h);
+var npBase=baseNP*holeFactor(h);
+if(state.pars[h]===3){
+pool += npBase + keshiSum(h);
+if(w.length){ var sh=pool/w.length; w.forEach(function(pi){ npPer[pi][h]+=sh; npTot[pi]+=sh; holes[pi]++;}); pool=0;}
+} else {
+w.forEach(function(pi){ npPer[pi][h]+=npBase; npTot[pi]+=npBase; holes[pi]++;});
+payKeshiDirect(h);
+}
+}
+return {npPerHole:npPer, khPerHole:khPer, npPts:npTot, holes:holes, leftover:pool};
+}
+/* Per-hole points from medal / birdie / eagle / sao. Holes without strokes score 0.
+   Platinum counts only in 5-player play. Sao: 1 putt = +, 3+ putts = -, 0 putts
+   (chip-in) and 2 putts = 0 (excluded). */
+function holeBreakdown(pi,h){
+var sc=state.scores[pi][h];
+var r={medal:0, auto:0, sao:0, medalKey:null, isBirdie:false, isEagle:false};
+if(sc.s==null) return r;
+var f=holeFactor(h);
+if(sc.m && !(sc.m==="platinum" && state.players.length!==5)){ r.medal=(state.medalPts[sc.m]||0)*f; r.medalKey=sc.m;}
+var d=sc.s-state.pars[h];
+if(d<=-2){ r.auto=(state.medalPts.eagle||0)*f; r.isEagle=true;}
+else if(d===-1){ r.auto=(state.medalPts.birdie||0)*f; r.isBirdie=true;}
+if(sc.sao){
+if(sc.p===1) r.sao=(state.medalPts.sao||0)*f;
+else if(sc.p!=null && sc.p>=3) r.sao=-(state.medalPts.sao||0)*f;
+}
+return r;
+}
+function olympicPoints(pi){
+syncDiamondPts();
+var counts={};
+MEDALS.forEach(function(m){ counts[m.key]=0;});
+var birdie=0, eagle=0, keshi=0, saoWin=0, saoLose=0, saoNet=0, medalTotalPts=0, autoTotal=0;
+for(var h=0;h<18;h++){
+var sc=state.scores[pi][h];
+if(sc.s==null) continue;
+var bd=holeBreakdown(pi,h);
+medalTotalPts+=bd.medal; autoTotal+=bd.auto; saoNet+=bd.sao;
+if(bd.medalKey) counts[bd.medalKey]++;
+if(bd.isEagle) eagle++; else if(bd.isBirdie) birdie++;
+if(sc.kh) keshi++;
+if(sc.sao){ if(sc.p===1) saoWin++; else if(sc.p!=null && sc.p>=3) saoLose++; }
+}
+var pa=poolAlloc();
+var npPts=0, khPts=0;
+for(var h2=0;h2<18;h2++){ npPts+=pa.npPerHole[pi][h2]; khPts+=pa.khPerHole[pi][h2];}
+var total = medalTotalPts + autoTotal + saoNet + npPts + khPts;
+return {total:total, counts:counts, birdie:birdie, eagle:eagle, keshi:keshi,
+saoWin:saoWin, saoLose:saoLose, saoNet:saoNet, nearpinPts:npPts, nearpinHoles:pa.holes[pi],
+medalTotalPts:medalTotalPts, keshiPts:khPts};
+}
+/* Provisional double-peoria handicap estimated from entered hidden holes only. */
+function dpHandicapProv(pi){
+var enteredHidden=state.dpHidden.filter(function(h){ return state.scores[pi][h].s!=null;});
+if(!enteredHidden.length) return 0;
+var sum=0; enteredHidden.forEach(function(h){ sum+=state.scores[pi][h].s;});
+var hd=(sum*(18/enteredHidden.length)-parTotal())*0.8;
+if(hd>36) hd=36; if(hd<0) hd=0;
+return Math.round(hd*10)/10;
+}
+/* In-progress stats over entered holes only (for the progress view). */
+function progressStats(pi){
+var t=playerTotals(pi);
+var parSoFar=0, h;
+for(h=0;h<18;h++) if(state.scores[pi][h].s!=null) parSoFar+=state.pars[h];
+var vsPar=t.gross-parSoFar;
+var netProv=t.gross, hdProv=0;
+if(t.entered>0 && state.method==="hdcp"){
+var hh=parseFloat(state.players[pi].hdcp); if(isNaN(hh)) hh=0; if(hh>72) hh=72; if(hh<-20) hh=-20;
+hdProv=Math.round(hh*(t.entered/18)*10)/10;
+netProv=Math.round((t.gross-hdProv)*10)/10;
+} else if(t.entered>0 && state.method==="dp"){
+hdProv=Math.round(dpHandicapProv(pi)*(t.entered/18)*10)/10;
+netProv=Math.round((t.gross-hdProv)*10)/10;
+}
+return {entered:t.entered, gross:t.gross, putts:t.putts, parSoFar:parSoFar, vsPar:vsPar, netProv:netProv, hdProv:hdProv};
+}
+/* Nearpin pool (incl. pooled keshi) still riding after the par-3 holes that
+   have actually been played so far. Holes nobody has entered yet do not
+   feed the pool yet. */
+function currentPool(){
+if(!state.carryover) return {pool:0, lastWinHole:-1};
+var pool=0, lastWin=-1, baseNP=state.medalPts.nearpin||0, keshiPts=state.medalPts.keshi||0;
+for(var h=0;h<18;h++){
+if(state.pars[h]!==3) continue;
+var played=false, win=false, k;
+for(k=0;k<state.players.length;k++){ var c=state.scores[k][h]; if(c.s!=null){ played=true; if(c.np) win=true; } }
+if(!played) continue;
+pool+=baseNP*holeFactor(h);
+for(k=0;k<state.players.length;k++){ var c2=state.scores[k][h]; if(c2.kh && c2.s!=null) pool+=keshiPts*holeFactor(h); }
+if(win){ pool=0; lastWin=h; }
+}
+return {pool:pool, lastWinHole:lastWin};
+}
+function dpHandicap(pi){
+var k=state.dpHidden.length;
+if(k===0) return 0;
+var sum=0; state.dpHidden.forEach(function(h){ var s=state.scores[pi][h].s; if(s!=null) sum+=s;});
+// standard double peoria: (hidden sum x 18/k - par) x 0.8 ; k=12 gives x1.5
+var hd = (sum*(18/k) - parTotal())*0.8;
+if(hd>36) hd=36; if(hd<0) hd=0;
+return Math.round(hd*10)/10;
+}
+function netOf(pi){
+var t=playerTotals(pi);
+if(state.method==="gross") return {net:t.gross, hd:0};
+if(state.method==="dp"){ var hd=dpHandicap(pi); return {net:Math.round((t.gross-hd)*10)/10, hd:hd};}
+var h = parseFloat(state.players[pi].hdcp);
+if(isNaN(h)) h=0;
+if(h>72) h=72; if(h<-20) h=-20;
+return {net:Math.round((t.gross-h)*10)/10, hd:h};
+}
+function rankings(){
+var arr = state.players.map(function(p,pi){ var t=playerTotals(pi); var n=netOf(pi);
+return {pi:pi, name:p.name, gross:t.gross, net:n.net, hd:n.hd, putts:t.putts, entered:t.entered, complete:t.entered===18};});
+/* Final ranks are decided only among players who entered all 18 holes.
+   Partially entered players are listed after them as "in progress" and
+   never take a final rank (their partial gross is not 0-filled). */
+arr.sort(function(a,b){
+if(a.complete!==b.complete) return a.complete? -1: 1;
+if(a.complete) return (a.net-b.net)||(a.gross-b.gross);
+return (b.entered-a.entered)||(a.gross-b.gross);
+});
+var rank=0, prev=null, ci=0;
+arr.forEach(function(r){ if(!r.complete){ r.rank=null; return;} ci++; if(prev===null||r.net!==prev){ rank=ci; prev=r.net;} r.rank=rank;});
+return arr;
+}
+function roundMoney(v){
+var u=state.roundUnit; if(u<=1) return Math.round(v);
+var x=v/u;
+if(state.roundMode==="floor") x=Math.floor(x); else if(state.roundMode==="ceil") x=Math.ceil(x); else x=Math.round(x);
+return x*u;
+}
+function settlement(){
+var n=state.players.length;
+var pts = state.players.map(function(p,pi){ return olympicPoints(pi).total;});
+var medalTotal = pts.reduce(function(a,b){return a+b;},0);
+var avg = medalTotal/n;
+var bal = pts.map(function(pt){ return roundMoney((pt-avg)*state.yen);});
+// fix rounding residual: distribute it one unit at a time to the balance that
+// most reduces it, so a small raw amount can never balloon into a huge payment
+var sum = bal.reduce(function(a,b){return a+b;},0);
+if(sum!==0 && n>0){
+var step = state.roundUnit>1 ? state.roundUnit : 1;
+var guard=0;
+while(sum!==0 && guard<2000){
+var idx=0, i2;
+if(sum>0){ for(i2=1;i2<n;i2++) if(bal[i2]>bal[idx]) idx=i2; }
+else { for(i2=1;i2<n;i2++) if(bal[i2]<bal[idx]) idx=i2; }
+var adj = Math.min(step, Math.abs(sum));
+if(sum>0){ bal[idx]-=adj; sum-=adj; } else { bal[idx]+=adj; sum+=adj; }
+guard++;
+}
+}
+// greedy matching
+var debtors=[], creditors=[];
+bal.forEach(function(b,pi){ if(b<0) debtors.push({pi:pi, amt:-b}); if(b>0) creditors.push({pi:pi, amt:b});});
+debtors.sort(function(a,b){return b.amt-a.amt;}); creditors.sort(function(a,b){return b.amt-a.amt;});
+var flows=[], di=0, ci=0;
+while(di<debtors.length && ci<creditors.length){
+var pay=Math.min(debtors[di].amt, creditors[ci].amt);
+if(pay>0) flows.push({from:debtors[di].pi, to:creditors[ci].pi, amt:pay});
+debtors[di].amt-=pay; creditors[ci].amt-=pay;
+if(debtors[di].amt<=0) di++; if(creditors[ci].amt<=0) ci++;
+}
+return {pts:pts, avg:avg, bal:bal, flows:flows, medalTotal:medalTotal};
+}
+
+/* ================= View switching ================= */
+var currentView="setup";
+function showView(v){
+currentView=v;
+document.querySelectorAll("nav.tabs button").forEach(function(b){ b.classList.toggle("on", b.dataset.view===v);});
+document.querySelectorAll("section.view").forEach(function(s){ s.classList.toggle("on", s.id==="view-"+v);});
+if(v==="input") renderInput();
+if(v==="progress") renderProgress();
+if(v==="card") renderCard();
+if(v==="result") renderResult();
+window.scrollTo({top:0});
+}
+document.querySelectorAll("nav.tabs button").forEach(function(b){
+b.addEventListener("click", function(){ showView(b.dataset.view);});
+});
+
+/* ================= Setup rendering ================= */
+function todayStr(){ var d=new Date(); var m=("0"+(d.getMonth()+1)).slice(-2), dd=("0"+d.getDate()).slice(-2); return d.getFullYear()+"-"+m+"-"+dd;}
+$("inDate").value = todayStr(); state.date = todayStr();
+$("inDate").addEventListener("change", function(){ state.date=this.value; renderBand();});
+$("inCourse").addEventListener("input", function(){ state.course=this.value; renderBand();});
+
+var METHOD_HINTS = {
+hdcp:"各プレイヤーの持ちハンデを引いてネットで順位を決めます。",
+dp:"隠しホール12ホールのスコアからハンデを自動計算します（上限36）。隠しホールは「順位・精算」タブで変更できます。",
+gross:"ハンデなし、グロススコアだけで順位を決めます。"
+};
+$("segMethod").querySelectorAll("button").forEach(function(b){
+b.addEventListener("click", function(){
+state.method=b.dataset.m;
+$("segMethod").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x===b);});
+$("methodHint").textContent = METHOD_HINTS[state.method];
+renderPlayers();
+});
+});
+
+function setPlayerCount(n){
+n=Math.max(2,Math.min(8,n));
+if(n<state.players.length){
+var losing=[];
+for(var i=n;i<state.players.length;i++) if(playerHasData(i)) losing.push(state.players[i].name||("プレイヤー"+(i+1)));
+if(losing.length){
+askConfirm("人数を"+n+"名に減らすと、"+losing.join("、")+" の入力済みスコアが消えます。よろしいですか？","減らす", function(){ applyPlayerCount(n);});
+return;
+}
+}
+applyPlayerCount(n);
+}
+function applyPlayerCount(n){
+n=Math.max(2,Math.min(8,n));
+while(state.players.length<n){
+state.players.push({name:"プレイヤー"+(state.players.length+1), hdcp:0});
+var r=[]; for(var h=0;h<18;h++) r.push({s:null,p:null,m:null,np:false,kh:false,sao:false});
+state.scores.push(r);
+}
+while(state.players.length>n){
+state.players.pop(); state.scores.pop();
+}
+syncDiamondPts();
+renderPlayers(); renderBand();
+}
+function renderPlayers(){
+syncDiamondPts();
+var segC=$("segCount");
+if(segC){ segC.querySelectorAll("button").forEach(function(b){ b.classList.toggle("on", +b.dataset.n===state.players.length); }); }
+var dn=$("diamondNote");
+if(dn){ dn.textContent = state.players.length===5 ? "現在の設定：5人打ちのため ダイヤモンド＝8点、プラチナ＝5点 です。" : "現在の設定："+state.players.length+"名のため ダイヤモンド＝7点（通常）です。5名にするとダイヤモンド8点・プラチナ5点になります。"; }
+var box=$("playerList"); box.innerHTML="";
+state.players.forEach(function(p,pi){
+var row=document.createElement("div"); row.className="player-row";
+var hdcpHtml = state.method==="hdcp"
+? '<div class="hc"><label class="fl">ハンデ</label><input type="number" step="0.1" inputmode="decimal" value="'+esc(p.hdcp)+'" data-pi="'+pi+'" class="hcIn"></div>'
+: '<div class="hc"><label class="fl">ハンデ</label><input type="number" value="" placeholder="自動" disabled></div>';
+row.innerHTML =
+'<div class="nm"><label class="fl">プレイヤー'+(pi+1)+'</label><input type="text" value="'+esc(p.name)+'" data-pi="'+pi+'" class="nmIn" placeholder="名前"></div>'
++ hdcpHtml +
+'<button class="btn danger del" data-pi="'+pi+'" title="削除">×</button>';
+box.appendChild(row);
+});
+box.querySelectorAll(".nmIn").forEach(function(inp){
+inp.addEventListener("input", function(){ state.players[+this.dataset.pi].name=this.value; renderBand();});
+});
+box.querySelectorAll(".hcIn").forEach(function(inp){
+inp.addEventListener("input", function(){ state.players[+this.dataset.pi].hdcp=this.value;});
+inp.addEventListener("change", function(){ var v=parseFloat(this.value); if(!isNaN(v)){ if(v>72){ v=72; this.value="72"; } if(v<-20){ v=-20; this.value="-20"; } state.players[+this.dataset.pi].hdcp=v; }});
+});
+box.querySelectorAll(".del").forEach(function(btn){
+btn.addEventListener("click", function(){
+if(state.players.length<=2){ toast("プレイヤーは2名以上必要です"); return;}
+var pi=+this.dataset.pi;
+function doDelete(){
+state.players.splice(pi,1); state.scores.splice(pi,1);
+syncDiamondPts();
+renderPlayers(); renderBand();
+}
+if(playerHasData(pi)){
+askConfirm((state.players[pi].name||("プレイヤー"+(pi+1)))+" の入力済みスコアも一緒に消えます。削除しますか？","削除する", doDelete);
+} else doDelete();
+});
+});
+$("btnAddPlayer").disabled = state.players.length>=8;
+}
+if($("segCount")){
+$("segCount").querySelectorAll("button").forEach(function(b){
+b.addEventListener("click", function(){ setPlayerCount(+b.dataset.n); });
+});
+}
+$("btnAddPlayer").addEventListener("click", function(){
+if(state.players.length>=8) return;
+state.players.push({name:"プレイヤー"+(state.players.length+1), hdcp:0});
+var r=[]; for(var h=0;h<18;h++) r.push({s:null,p:null,m:null,np:false,kh:false,sao:false});
+state.scores.push(r);
+syncDiamondPts();
+renderPlayers(); renderBand();
+});
+
+function renderPars(){
+function build(el, from){
+el.innerHTML="";
+for(var i=from;i<from+9;i++){
+(function(h){
+var c=document.createElement("div"); c.className="par-cell";
+c.innerHTML='<div class="hl">'+(h+1)+'番</div>';
+var b=document.createElement("button"); b.textContent=state.pars[h]; b.type="button";
+b.addEventListener("click", function(){
+state.pars[h] = state.pars[h]>=5? 3: state.pars[h]+1;
+renderPars();
+});
+c.appendChild(b); el.appendChild(c);
+})(i);
+}
+}
+build($("parOut"),0); build($("parIn"),9);
+$("parTotal").textContent = "OUT パー"+parHalf(0)+" ／ IN パー"+parHalf(9)+" ／ 合計 パー"+parTotal();
+}
+$("btnParStd").addEventListener("click", function(){ state.pars=STD_PAR.slice(); renderPars(); toast("標準のパー72に戻しました");});
+
+$("btnStart").addEventListener("click", function(){
+var namesOk = state.players.every(function(p){ return (p.name||"").trim()!=="";});
+if(!namesOk){ toast("プレイヤー名をすべて入力してください"); return;}
+state.hole=0; showView("input");
+});
+$("btnReset").addEventListener("click", function(){
+if(!confirmReset()) return;
+state.scores = blankScores(state.players.length);
+state.hole=0; randomHidden();
+toast("スコアをすべてリセットしました");
+});
+var resetArmed=false;
+function confirmReset(){
+if(resetArmed){ resetArmed=false; $("btnReset").textContent="入力をすべてリセット"; return true;}
+resetArmed=true; $("btnReset").textContent="本当にリセットしますか？（もう一度タップ）";
+setTimeout(function(){ resetArmed=false; var b=$("btnReset"); if(b) b.textContent="入力をすべてリセット";},3000);
+return false;
+}
+
+function renderBand(){
+syncDiamondPts();
+var d = state.date? state.date.replace(/-/g,"/"): "日付未設定";
+var c = state.course? esc(state.course): "コース未設定";
+$("bandMeta").innerHTML = "<span>📅 "+esc(d)+"</span><span>⛳ "+c+"</span><span>👥 "+state.players.length+"名"+(state.players.length===5?"（5人打ち）":"")+"</span><span>パー"+parTotal()+"</span><span>◆ "+diamondLabel()+"</span><span>⬜ "+platinumLabel()+"</span>";
+}
+
+/* ================= Input view ================= */
+function renderInput(){
+syncDiamondPts();
+var idn=$("inputDiamondNote"); if(idn) idn.textContent = state.players.length===5 ? " 現在は5人打ちのためダイヤモンドは8点、プラチナは5点です。" : "";
+var nav=$("holeNav"); nav.innerHTML="";
+for(var h=0;h<18;h++){
+(function(hh){
+var b=document.createElement("button"); b.type="button";
+b.innerHTML=(hh+1)+(isDoubleHole(hh)?'<span class="x2">×2</span>':"");
+if(isDoubleHole(hh)){ b.classList.add("double"); b.title="ポイント2倍ホール"; }
+if(hh===state.hole) b.classList.add("on");
+var done = state.players.every(function(p,pi){ return state.scores[pi][hh].s!=null;});
+if(done) b.classList.add("done");
+b.addEventListener("click", function(){ state.hole=hh; renderInput();});
+nav.appendChild(b);
+})(h);
+}
+var h=state.hole;
+var fct=holeFactor(h);
+$("holeTitle").textContent = (h+1)+"番ホール";
+$("holePar").textContent = "パー"+state.pars[h]+(h<9?"（OUT）":"（IN）");
+var dblBadge=$("holeDoubleBadge"); if(dblBadge) dblBadge.style.display = isDoubleHole(h)? "" : "none";
+var doneHoles=0; for(var i=0;i<18;i++){ if(state.players.every(function(p,pi){ return state.scores[pi][i].s!=null;})) doneHoles++;}
+$("holeProg").textContent = "入力済み "+doneHoles+" / 18ホール";
+
+var list=$("entryList"); list.innerHTML="";
+state.players.forEach(function(p,pi){
+var sc=state.scores[pi][h];
+var card=document.createElement("div"); card.className="entry";
+var diffHtml="";
+if(sc.s!=null){ var d=sc.s-state.pars[h];
+var cls = d<0?"under":(d>0?"over":"even");
+var lbl = d===0?"イーブン":(d<0?("−"+Math.abs(d)):("+"+d));
+var word = d===-2?"イーグル":d===-1?"バーディー":d===0?"パー":d===1?"ボギー":d===2?"ダブルボギー":"+"+d;
+diffHtml='<span class="diff '+cls+'">'+word+"（"+lbl+"）</span>";
+}
+var medalBtns = MEDALS.filter(function(m){ return m.key!=="platinum" || state.players.length===5; }).map(function(m){
+var on = sc.m===m.key? " on-"+m.key: "";
+return '<button class="medal'+on+'" data-pi="'+pi+'" data-m="'+m.key+'">'+m.name+' <small>'+(state.medalPts[m.key]*fct)+'点'+(fct===2?"（2倍）":"")+'</small></button>';
+}).join("");
+var spOn = {nearpin: sc.np, keshi: sc.kh, sao: sc.sao};
+var spSmall = {
+nearpin: (state.medalPts.nearpin*fct)+'点'+((state.carryover && state.pars[h]===3)? "＋繰越": "")+(fct===2?"（2倍）":""),
+keshi: (state.medalPts.keshi*fct)+'点'+(fct===2?"（2倍）":""),
+sao: "1パット+"+(state.medalPts.sao*fct)+"／3パット−"+(state.medalPts.sao*fct)+(fct===2?"（2倍）":"")
+};
+var spBtns = SPECIALS.map(function(sp){
+var on = spOn[sp.key]? " on-"+sp.key: "";
+return '<button class="medal'+on+'" data-pi="'+pi+'" data-sp="'+sp.key+'">'+sp.name+' <small>'+spSmall[sp.key]+'</small></button>';
+}).join("");
+var autoHtml="";
+if(sc.s!=null){ var dd=sc.s-state.pars[h];
+if(dd<=-2) autoHtml='<p class="sao-note win">イーグル自動判定：+'+(state.medalPts.eagle*fct)+'点'+(fct===2?"（2倍ホール）":"")+'</p>';
+else if(dd===-1) autoHtml='<p class="sao-note win">バーディー自動判定：+'+(state.medalPts.birdie*fct)+'点'+(fct===2?"（2倍ホール）":"")+'</p>';
+}
+var autoRowHtml='<div class="medals"><div class="mlab">自動ポイント（スコアから自動）</div><div class="medal-row">'
++'<span class="medal'+((sc.s!=null && sc.s-state.pars[h]===-1)?" on-gold":"")+'" style="cursor:default">バーディー <small>'+(state.medalPts.birdie*fct)+'点'+(fct===2?"（2倍）":"")+'</small></span>'
++'<span class="medal'+((sc.s!=null && sc.s-state.pars[h]<=-2)?" on-gold":"")+'" style="cursor:default">イーグル <small>'+(state.medalPts.eagle*fct)+'点'+(fct===2?"（2倍）":"")+'</small></span>'
++'</div>'+autoHtml+'</div>';
+var saoHtml="";
+if(sc.sao){
+if(sc.p===1) saoHtml='<p class="sao-note win">サオ成功：1パットで +'+(state.medalPts.sao*fct)+'点</p>';
+else if(sc.p!=null && sc.p>=3) saoHtml='<p class="sao-note lose">サオ失敗：'+sc.p+'パットで −'+(state.medalPts.sao*fct)+'点</p>';
+else if(sc.p===2) saoHtml='<p class="sao-note">サオ：2パットで 0点</p>';
+else if(sc.p===0) saoHtml='<p class="sao-note">サオ：0パット（チップイン）は対象外で 0点です</p>';
+else saoHtml='<p class="sao-note">サオ：1パットで入れば +'+(state.medalPts.sao*fct)+'点、3パット以上で −'+(state.medalPts.sao*fct)+'点</p>';
+}
+card.innerHTML =
+'<div class="who"><span class="nm">'+esc(p.name)+'</span>'+diffHtml+'</div>'
++ stepperHtml("打数", sc.s, pi, "s")
++ stepperHtml("パット", sc.p, pi, "p")
++ '<div class="quick putt-quick">'
++ [0,1,2,3,4].map(function(v){ return '<button data-pi="'+pi+'" data-pq="'+v+'"'+(sc.p===v?' class="on"':'')+'>'+v+'パット</button>';}).join("")
++ '</div>'
++ '<div class="quick">'
++ [3,4,5,6,7,8].map(function(v){ return '<button data-pi="'+pi+'" data-q="'+v+'">'+v+'打</button>';}).join("")
++ '<button data-pi="'+pi+'" data-q="clear">クリア</button></div>'
++ '<div class="medals"><div class="mlab">🏅 オリンピック（メダル）'+(fct===2?' ・このホールは2倍':"")+'</div><div class="medal-row">'+medalBtns+'</div></div>'
++ autoRowHtml
++ '<div class="medals"><div class="mlab">⭐ 特別ルール'+(fct===2?' ・このホールは2倍':"")+'</div><div class="medal-row">'+spBtns+'</div>'+saoHtml+'</div>';
+list.appendChild(card);
+});
+list.querySelectorAll("[data-step]").forEach(function(b){
+b.addEventListener("click", function(){
+var pi=+this.dataset.pi, f=this.dataset.step, d=+this.dataset.d;
+var sc=state.scores[pi][state.hole];
+var cur = sc[f]==null? (f==="s"? state.pars[state.hole]: 2): sc[f];
+var nv = cur + d;
+if(f==="s"){ if(nv<1) nv=1; if(nv>15) nv=15; sc.s=nv; if(sc.p!=null && sc.p>nv) sc.p=nv;}
+else { if(nv<0) nv=0; var mxp = sc.s!=null? sc.s: 10; if(nv>mxp) nv=mxp; sc.p=nv;}
+renderInput();
+});
+});
+list.querySelectorAll("[data-q]").forEach(function(b){
+b.addEventListener("click", function(){
+var pi=+this.dataset.pi, q=this.dataset.q;
+if(q==="clear"){ state.scores[pi][state.hole]={s:null,p:null,m:null,np:false,kh:false,sao:false};}
+else { var scq=state.scores[pi][state.hole]; scq.s=+q; if(scq.p!=null && scq.p>scq.s) scq.p=scq.s;}
+renderInput();
+});
+});
+list.querySelectorAll("[data-pq]").forEach(function(b){
+b.addEventListener("click", function(){
+var pi=+this.dataset.pi;
+var scp=state.scores[pi][state.hole]; var v=+this.dataset.pq;
+if(scp.s!=null && v>scp.s) v=scp.s;
+scp.p=v;
+renderInput();
+});
+});
+list.querySelectorAll("[data-m]").forEach(function(b){
+b.addEventListener("click", function(){
+var pi=+this.dataset.pi, mk=this.dataset.m;
+var sc=state.scores[pi][state.hole];
+if(sc.m===mk){ sc.m=null;}
+else {
+// the same medal can be held by only one player per hole (like nearpin)
+state.players.forEach(function(p2,pj){ if(pj!==pi && state.scores[pj][state.hole].m===mk) state.scores[pj][state.hole].m=null;});
+sc.m=mk;
+}
+renderInput();
+});
+});
+list.querySelectorAll("[data-sp]").forEach(function(b){
+b.addEventListener("click", function(){
+var pi=+this.dataset.pi, k=this.dataset.sp, hh=state.hole;
+var sc=state.scores[pi][hh];
+if(k==="nearpin"){
+if(sc.np){ sc.np=false;}
+else { state.players.forEach(function(p2,pj){ state.scores[pj][hh].np=false;}); sc.np=true;}
+}
+else if(k==="keshi"){ sc.kh=!sc.kh;}
+else if(k==="sao"){ sc.sao=!sc.sao;}
+renderInput();
+});
+});
+$("btnPrevHole").disabled = state.hole===0;
+$("btnNextHole").textContent = state.hole===17? "最終ホールです": "次のホール →";
+$("btnNextHole").disabled = state.hole===17;
+}
+function stepperHtml(label, val, pi, field){
+var v = val==null? '<span class="val empty">未入力</span>': '<span class="val">'+val+'</span>';
+return '<div class="stepper"><span class="lab">'+label+'</span>'
++ '<button data-pi="'+pi+'" data-step="'+field+'" data-d="-1">−</button>' + v
++ '<button data-pi="'+pi+'" data-step="'+field+'" data-d="1">＋</button></div>';
+}
+$("btnPrevHole").addEventListener("click", function(){ if(state.hole>0){ state.hole--; renderInput(); window.scrollTo({top:0});}});
+$("btnNextHole").addEventListener("click", function(){ if(state.hole<17){ state.hole++; renderInput(); window.scrollTo({top:0});}});
+$("btnToResult").addEventListener("click", function(){ showView("result");});
+$("btnToProgress").addEventListener("click", function(){ showView("progress");});
+
+/* ================= Scorecard ================= */
+function scoreCell(pi,h){
+var s=state.scores[pi][h].s;
+if(s==null) return "–";
+var d=s-state.pars[h];
+if(d<0) return '<span class="mark-birdie">'+s+'</span>';
+if(d>=2) return '<span class="mark-bogey">'+s+'</span>';
+return String(s);
+}
+function renderCard(){
+var wrap=$("cardTables"); wrap.innerHTML="";
+var paCard=poolAlloc();
+[["OUT（1〜9番）",0],["IN（10〜18番）",9]].forEach(function(half){
+var from=half[1];
+var html='<h3 style="margin:16px 0 8px;font-size:15px">'+half[0]+'</h3><div class="sc-wrap"><table class="sc"><tr><th class="nm">ホール</th>';
+for(var h=from;h<from+9;h++) html+="<th>"+(h+1)+(isDoubleHole(h)?' <span style="color:var(--gold);font-weight:900">×2</span>':"")+(state.dpHidden.indexOf(h)>=0?' <span class="dp-dot">●</span>':"")+"</th>";
+html+='<th>計</th></tr>';
+html+='<tr><td class="nm">パー</td>';
+for(var h2=from;h2<from+9;h2++) html+="<td>"+state.pars[h2]+"</td>";
+html+='<td class="tot">'+parHalf(from)+'</td></tr>';
+state.players.forEach(function(p,pi){
+var t=playerTotals(pi); var halfTot = from===0? t.out: t.inn; var halfN = from===0? t.outN: t.innN;
+html+='<tr><td class="nm">'+esc(p.name)+'</td>';
+for(var h3=from;h3<from+9;h3++) html+="<td>"+scoreCell(pi,h3)+"</td>";
+html+='<td class="tot">'+(halfN? halfTot: "–")+'</td></tr>';
+// putts row
+html+='<tr><td class="nm sub">パット</td>';
+var hp=0; for(var h4=from;h4<from+9;h4++){ var scp2=state.scores[pi][h4]; var pv=scp2.s!=null? scp2.p: null; html+='<td class="sub">'+(pv==null?"–":pv)+"</td>"; if(pv!=null) hp+=pv;}
+html+='<td class="tot sub">'+hp+'</td></tr>';
+// medal row
+var hasMedal=false; for(var h5=from;h5<from+9;h5++) if(state.scores[pi][h5].m && state.scores[pi][h5].s!=null) hasMedal=true;
+if(hasMedal){
+var medalHalf=0; for(var hm=from;hm<from+9;hm++) medalHalf+=holeBreakdown(pi,hm).medal;
+html+='<tr><td class="nm sub">メダル</td>';
+for(var h6=from;h6<from+9;h6++){ var mk=state.scores[pi][h6].s!=null? state.scores[pi][h6].m: null;
+var mn = mk? MEDALS.filter(function(m){return m.key===mk;})[0].name+(isDoubleHole(h6)?"×2":""): "–";
+html+='<td class="sub">'+mn+"</td>";}
+html+='<td class="tot sub">'+fmtPts(medalHalf)+'点</td></tr>';
+}
+// special row (birdie/eagle auto + nearpin/keshi/sao)
+var hasSp=false;
+for(var h7=from;h7<from+9;h7++){ var sx=state.scores[pi][h7];
+if(sx.s!=null && (sx.np||sx.kh||sx.sao||(sx.s-state.pars[h7]<=-1))) hasSp=true;}
+if(hasSp){
+var spHalf=0; for(var hs=from;hs<from+9;hs++){ var bdH=holeBreakdown(pi,hs); spHalf+=bdH.auto+bdH.sao+paCard.npPerHole[pi][hs]+paCard.khPerHole[pi][hs]; }
+html+='<tr><td class="nm sub">特別</td>';
+for(var h8=from;h8<from+9;h8++){ var sy=state.scores[pi][h8], sym="";
+if(sy.s!=null){ var dy=sy.s-state.pars[h8]; if(dy<=-2) sym+="イ"; else if(dy===-1) sym+="バ";
+if(sy.np) sym+="ニ";
+if(sy.kh) sym+="消";
+if(sy.sao) sym+="サ"; }
+html+='<td class="sub">'+(sym||"–")+"</td>";}
+html+='<td class="tot sub">'+fmtPts(spHalf)+'点</td></tr>';
+}
+});
+html+="</table></div>";
+var div=document.createElement("div"); div.innerHTML=html; wrap.appendChild(div);
+});
+// totals summary
+var sum='<div class="card" style="margin-top:14px"><b>合計</b><table class="rank" style="margin-top:6px"><tr><th style="text-align:left">プレイヤー</th><th>OUT</th><th>IN</th><th>グロス</th><th>パット</th></tr>';
+state.players.forEach(function(p,pi){ var t=playerTotals(pi);
+sum+="<tr><td style='text-align:left'>"+esc(p.name)+"</td><td>"+(t.outN?t.out:"–")+"</td><td>"+(t.innN?t.inn:"–")+"</td><td><b>"+(t.entered?t.gross:"–")+"</b></td><td>"+t.putts+"</td></tr>";});
+sum+="</table></div>";
+var d2=document.createElement("div"); d2.innerHTML=sum; wrap.appendChild(d2);
+}
+
+/* ================= Progress (in-round standings) ================= */
+function renderProgress(){
+syncDiamondPts();
+var box=$("progressBody"); if(!box) return;
+var stats=state.players.map(function(p,pi){ return {pi:pi, name:p.name, ps:progressStats(pi), op:olympicPoints(pi)};});
+var ranked=stats.filter(function(s){ return s.ps.entered>0;}).slice().sort(function(a,b){ return (a.ps.vsPar-b.ps.vsPar)||(a.ps.gross-b.ps.gross);});
+var pr=0, prev=null;
+ranked.forEach(function(s,i){ if(prev===null||s.ps.vsPar!==prev){ pr=i+1; prev=s.ps.vsPar;} s.provRank=pr;});
+stats.forEach(function(s){ if(s.ps.entered===0) s.provRank=null;});
+var order=ranked.concat(stats.filter(function(s){ return s.ps.entered===0;}));
+var cp=currentPool();
+var html="";
+html+='<div class="card"><b>ニアピンの山（キャリーオーバー）</b>';
+if(!state.carryover){
+html+='<p class="hint" style="margin:6px 0 0">キャリーオーバーは「なし」です。ニアピン・消しはホールごとにその場で付きます。</p>';
+} else if(cp.pool>0){
+html+='<p style="margin:6px 0 0">現在 <b>'+fmtPts(cp.pool)+'点</b> が積み上がっています（パー3で付けた消しの積み上げ分を含みます）。次のパー3ホールでニアピン獲得者がまとめて受け取ります。最後のパー3まで獲得者がいなければ流れます。</p>';
+} else {
+html+='<p class="hint" style="margin:6px 0 0">現在、積み上がっている山はありません。'+(cp.lastWinHole>=0? "直近では "+(cp.lastWinHole+1)+"番ホールで山が受け取られました。":"")+'</p>';
+}
+html+='</div>';
+order.forEach(function(s){
+var ps=s.ps, op=s.op;
+var vsTxt = ps.entered===0? "–" : (ps.vsPar===0? "イーブン" : ps.vsPar<0? ("−"+Math.abs(ps.vsPar)) : ("+"+ps.vsPar));
+var parts = MEDALS.filter(function(m){return op.counts[m.key]>0;}).map(function(m){ return m.name+"×"+op.counts[m.key];});
+if(op.eagle>0) parts.push("イーグル×"+op.eagle);
+if(op.birdie>0) parts.push("バーディー×"+op.birdie);
+if(op.nearpinHoles>0) parts.push("ニアピン（"+fmtPts(op.nearpinPts)+"点）");
+if(op.keshi>0) parts.push("消し×"+op.keshi);
+if(op.saoWin>0) parts.push("サオ成功×"+op.saoWin);
+if(op.saoLose>0) parts.push("サオ失敗×"+op.saoLose);
+html+='<div class="card"><div class="prog-head"><span class="nm">'+(s.provRank? "暫定"+s.provRank+"位　":"")+esc(s.name)+'</span>'
++'<span class="prog-badge'+(ps.entered===18?" done":"")+'">'+(ps.entered===18? "全ホール入力済み" : "入力中 "+ps.entered+" / 18H")+'</span>'
++'<span class="prog-pts"><small>オリンピック</small> '+fmtPts(op.total)+'点</span></div>'
++'<div class="prog-row"><span>グロス（入力済みホール）</span><b>'+(ps.entered? ps.gross : "–")+'</b></div>'
++'<div class="prog-row"><span>対パー（入力済みホール）</span><b>'+vsTxt+'</b></div>'
++'<div class="prog-row"><span>暫定ネット（参考）</span><b>'+(ps.entered? ps.netProv : "–")+'</b></div>'
++'<div class="prog-row"><span>パット（入力済みホール）</span><b>'+ps.putts+'</b></div>'
++(parts.length? '<div class="prog-row"><span>オリンピック内訳</span><span class="medal-counts"><span>'+esc(parts.join(" "))+'</span></span></div>' : '<div class="prog-row"><span>オリンピック内訳</span><span>まだポイントなし</span></div>')
++'</div>';
+});
+box.innerHTML=html;
+}
+
+/* ================= Result ================= */
+function renderDpNav(){
+var nav=$("dpNav"); nav.innerHTML="";
+for(var h=0;h<18;h++){
+(function(hh){
+var b=document.createElement("button"); b.type="button"; b.textContent=hh+1;
+if(state.dpHidden.indexOf(hh)>=0) b.className="on";
+b.addEventListener("click", function(){
+var i=state.dpHidden.indexOf(hh);
+if(i>=0) state.dpHidden.splice(i,1);
+else {
+if(state.dpHidden.length>=12){ toast("隠しホールは12ホールまでです"); return;}
+state.dpHidden.push(hh);
+}
+renderResult();
+});
+nav.appendChild(b);
+})(h);
+}
+$("dpCount").textContent = state.dpHidden.length;
+var dw=$("dpWarn");
+if(dw){
+if(state.dpHidden.length!==12){ dw.style.display=""; dw.textContent="隠しホールは12ホール選んでください（現在"+state.dpHidden.length+"ホール）。12ホール以外ではハンデ計算が標準と異なります。"; }
+else dw.style.display="none";
+}
+}
+$("btnDpRandom").addEventListener("click", function(){ randomHidden(); renderResult(); toast("隠しホールを選び直しました");});
+
+function syncRoundUnits(){
+var lists={
+JPY:[[1,"1円単位（端数なし）"],[10,"10円単位"],[50,"50円単位"],[100,"100円単位"],[500,"500円単位"]],
+THB:[[1,"1バーツ単位（端数なし）"],[5,"5バーツ単位"],[10,"10バーツ単位"],[20,"20バーツ単位"],[50,"50バーツ単位"],[100,"100バーツ単位"]]
+};
+var list=lists[state.currency]||lists.JPY;
+var ok=false; list.forEach(function(u){ if(u[0]===state.roundUnit) ok=true;});
+if(!ok) state.roundUnit = state.currency==="THB"? 10: 100;
+var sel=$("inRoundUnit");
+sel.innerHTML=list.map(function(u){ return '<option value="'+u[0]+'">'+u[1]+'</option>';}).join("");
+sel.value=String(state.roundUnit);
+}
+function renderResult(){
+syncDiamondPts();
+// settings UI sync
+$("inYen").value=state.yen; syncRoundUnits(); $("inRoundMode").value=state.roundMode;
+$("yenLabel").textContent="1点あたりの金額（"+curUnit()+"）";
+$("segCurrency").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x.dataset.cur===state.currency);});
+var mp=$("medalPts"); mp.innerHTML="";
+POINT_ITEMS.forEach(function(m){
+var d=document.createElement("div"); d.className="mp";
+if(m.key==="diamond"){
+d.innerHTML='<label>ダイヤ（自動）<br><span style="font-weight:400;font-size:11px">5人打ち 8点／通常 7点</span></label><input type="number" value="'+state.medalPts.diamond+'" data-mk="diamond" disabled style="opacity:.75;background:var(--surface2)">';
+} else if(m.key==="platinum" && state.players.length===5){
+d.innerHTML='<label>プラチナ（自動）<br><span style="font-weight:400;font-size:11px">5人打ち 5点</span></label><input type="number" value="'+state.medalPts.platinum+'" data-mk="platinum" disabled style="opacity:.75;background:var(--surface2)">';
+} else if(m.key==="platinum"){
+d.innerHTML='<label>プラチナ<br><span style="font-weight:400;font-size:11px">5人打ちのときだけ使用（5点）</span></label><input type="number" value="'+state.medalPts.platinum+'" data-mk="platinum" disabled style="opacity:.6;background:var(--surface2)">';
+} else {
+d.innerHTML='<label>'+m.name+'（点）</label><input type="number" min="0" max="30" step="1" inputmode="numeric" value="'+state.medalPts[m.key]+'" data-mk="'+m.key+'">';
+}
+mp.appendChild(d);
+});
+$("segCarry").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", (x.dataset.c==="on")===state.carryover);});
+mp.querySelectorAll("input").forEach(function(inp){
+inp.addEventListener("input", function(){ var v=parseInt(this.value,10); if(isNaN(v)) v=0; if(v<0) v=0; if(v>30){ v=30; this.value="30"; } state.medalPts[this.dataset.mk]=v; renderResultSoft();});
+});
+$("dpCard").style.display = state.method==="dp"? "": "none";
+renderDpNav();
+renderResultSoft();
+}
+function renderResultSoft(){
+// ranking
+var ranks=rankings();
+var methodName = state.method==="hdcp"?"持ちハンデ":state.method==="dp"?"ダブルペリア":"グロス";
+var html='<table class="rank"><tr><th>順位</th><th>プレイヤー</th><th>グロス</th><th>HDCP</th><th>ネット</th><th>パット</th></tr>';
+ranks.forEach(function(r){
+html+='<tr class="'+(r.complete&&r.rank===1?"top":"")+'"><td>'+(r.complete? ((r.rank===1?'<span class="crown">👑</span> ':"")+r.rank+'位') : "入力中")+'</td><td>'+esc(r.name)+(r.complete?"":' <span style="font-size:12px;color:var(--ink2)">（'+r.entered+'/18H）</span>')+'</td><td>'
++(r.entered? r.gross: "–")+'</td><td>'+(state.method==="gross"?"—":r.hd)+'</td><td><b>'+(r.complete? r.net: "–")+'</b></td><td>'+r.putts+'</td></tr>';
+});
+var incompleteNames = ranks.filter(function(r){return !r.complete;}).map(function(r){return r.name+"（"+r.entered+"/18H）";});
+html+="</table><p class='hint' style='margin-bottom:0'>方式："+methodName+"方式"
++(state.method==="dp"?"（隠しホール"+state.dpHidden.length+"H："+state.dpHidden.map(function(h){return h+1;}).join("・")+"）":"")
++" ／ 順位は18ホールすべて入力したプレイヤーだけで確定します。"
++(incompleteNames.length? "入力中："+incompleteNames.join("、")+" は確定順位に入りません（途中経過は「経過」タブで見られます）。":"")
++"</p>";
+$("rankCard").innerHTML=html;
+
+// olympic
+var st=settlement();
+var oc='<b>ポイント集計</b>（全員の平均 '+ (Math.round(st.avg*10)/10) +'点 ／ 1点 '+state.yen.toLocaleString("ja-JP")+curUnit()+'）';
+state.players.forEach(function(p,pi){
+var op=olympicPoints(pi);
+var parts = MEDALS.filter(function(m){return op.counts[m.key]>0;})
+.map(function(m){ return m.name+"×"+op.counts[m.key];});
+if(op.eagle>0) parts.push("イーグル×"+op.eagle);
+if(op.birdie>0) parts.push("バーディー×"+op.birdie);
+if(op.nearpinHoles>0) parts.push("ニアピン×"+op.nearpinHoles+"（"+fmtPts(op.nearpinPts)+"点）");
+if(op.keshi>0) parts.push("消し×"+op.keshi);
+if(op.saoWin>0) parts.push("サオ成功×"+op.saoWin);
+if(op.saoLose>0) parts.push("サオ失敗×"+op.saoLose);
+var counts = parts.join(" ");
+var bal=st.bal[pi];
+oc+='<div class="balance-row"><span>'+esc(p.name)+'　<b>'+fmtPts(op.total)+'点</b>'
++(counts? ' <span class="medal-counts"><span>'+esc(counts)+'</span></span>': '')
++'</span><span class="v '+(bal>0?"plus":bal<0?"minus":"")+'">'+(bal>0?"+":bal<0?"−":"±")+Math.abs(bal).toLocaleString("ja-JP")+curUnit()+'</span></div>';
+});
+var anyEvents = state.players.some(function(p,pi){
+var op=olympicPoints(pi);
+return op.total!==0 || op.birdie>0 || op.eagle>0 || op.keshi>0 || op.saoWin>0 || op.saoLose>0 || op.nearpinHoles>0
+|| MEDALS.some(function(m){ return op.counts[m.key]>0; });
+});
+if(!anyEvents){
+oc+='<p class="hint">まだポイントが付いていません。「スコア入力」タブでメダルや特別ルールを付ける（バーディー・イーグルはスコアから自動）と、ここに精算が出ます。</p>';
+} else if(st.flows.length===0){
+oc+='<p class="hint">ポイントは付いていますが、全員の差し引きがゼロ（または均等）のため、精算はありません。</p>';
+} else {
+oc+='<b style="display:block;margin-top:12px">精算（誰が誰にいくら）</b>';
+st.flows.forEach(function(f){
+oc+='<div class="settle-item"><span>'+esc(state.players[f.from].name)+'</span><span class="arrow">→</span><span>'+esc(state.players[f.to].name)+'</span><span class="amt">'+fmtYen(f.amt)+'</span></div>';
+});
+}
+var paLeft=poolAlloc();
+if(state.carryover && paLeft.leftover>0){
+oc+='<p class="hint" style="margin-top:10px">ニアピン・消しの山が '+fmtPts(paLeft.leftover)+'点 残っています（最後のパー3ホールまで獲得者がいなければ、この分は流れます）。</p>';
+}
+$("olymCard").innerHTML=oc;
+buildShareText();
+}
+$("segCarry").querySelectorAll("button").forEach(function(b){
+b.addEventListener("click", function(){
+state.carryover = b.dataset.c==="on";
+$("segCarry").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x===b);});
+renderResultSoft();
+});
+});
+$("segCurrency").querySelectorAll("button").forEach(function(b){
+b.addEventListener("click", function(){
+state.currency=b.dataset.cur;
+$("segCurrency").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x===b);});
+$("yenLabel").textContent="1点あたりの金額（"+curUnit()+"）";
+syncRoundUnits();
+renderResultSoft();
+toast("通貨を"+(state.currency==="THB"?"バーツ（THB）":"円（JPY）")+"に切り替えました");
+});
+});
+$("inYen").addEventListener("input", function(){ var v=parseInt(this.value,10); if(isNaN(v)||v<0) v=0; if(v>1000000){ v=1000000; this.value="1000000"; } state.yen=v; renderResultSoft();});
+$("inRoundUnit").addEventListener("change", function(){ state.roundUnit=+this.value; renderResultSoft();});
+$("inRoundMode").addEventListener("change", function(){ state.roundMode=this.value; renderResultSoft();});
+
+function buildShareText(){
+var ranks=rankings(); var st=settlement();
+var lines=[];
+lines.push("⛳ ゴルフ結果");
+if(state.date) lines.push("日付："+state.date.replace(/-/g,"/"));
+if(state.course) lines.push("コース："+state.course);
+lines.push("");
+lines.push("（"+(state.method==="hdcp"?"持ちハンデ":state.method==="dp"?"ダブルペリア":"グロス")+"）");
+ranks.forEach(function(r){ lines.push((r.complete? r.rank+"位 " : "入力中（"+r.entered+"/18H） ")+r.name+"　ネット "+(r.complete?r.net:"–")+"（グロス "+(r.entered?r.gross:"–")+"／パット "+r.putts+"）");});
+lines.push("");
+lines.push(state.players.length+"名"+(state.players.length===5?"（5人打ち・ダイヤ8点・プラチナ5点）":"（ダイヤ"+state.medalPts.diamond+"点）"));
+lines.push("9番・18番は全ポイント2倍");
+lines.push("1点あたり "+state.yen+curUnit());
+state.players.forEach(function(p,pi){ lines.push(p.name+"　"+fmtPts(st.pts[pi])+"点　"+(st.bal[pi]>=0?"+":"−")+Math.abs(st.bal[pi]).toLocaleString("ja-JP")+curUnit());});
+if(st.flows.length){
+lines.push("");
+lines.push("");
+st.flows.forEach(function(f){ lines.push(state.players[f.from].name+" → "+state.players[f.to].name+"　"+f.amt.toLocaleString("ja-JP")+curUnit());});
+}
+$("shareText").value = lines.join("\n");
+}
+$("btnRefreshText").addEventListener("click", function(){ buildShareText(); toast("テキストを作り直しました");});
+$("btnCopy").addEventListener("click", function(){
+var ta=$("shareText"); ta.select(); ta.setSelectionRange(0, ta.value.length);
+function done(){ toast("コピーしました。LINEなどに貼って送れます");}
+if(navigator.clipboard && navigator.clipboard.writeText){
+navigator.clipboard.writeText(ta.value).then(done, function(){ document.execCommand("copy"); done();});
+} else { document.execCommand("copy"); done();}
+});
+
+/* ================= Init ================= */
+window.addEventListener("beforeunload", function(e){
+var any=false;
+state.scores.forEach(function(row){ row.forEach(function(c){ if(c.s!=null||c.p!=null||c.m||c.np||c.kh||c.sao) any=true; }); });
+if(any){ e.preventDefault(); e.returnValue=""; }
+});
+renderPlayers(); renderPars(); renderBand();
+</script>
+<script>
+"use strict";
+/* ================= 連動（ルーム同期） =================
+   保存先: ExtendsClass JSON Storage（登録不要・匿名バケット）
+   作成 POST /bin / 読込 GET /bin/<id> / 更新 PUT /bin/<id> を実測済み。
+   レスポンス末尾に余分なHTMLが付くため、先頭のJSONを括弧対応で切り出して読む。 */
+var EC_BASE = "https://extendsclass.com/api/json-storage/bin";
+var roomId = null;          // 参加中ルームのコード（なければ単独モード）
+var roomRev = 0;            // 最後に知っているサーバー側リビジョン
+var basePayload = null;     // 最後に同期した内容（競合マージの基準）
+var lastSignature = "";     // 最後に同期した内容の署名
+var myPi = null;            // 自分のプレイヤー番号（未選択は null）
+var focusMine = false;      // 入力画面で自分だけ表示
+var pushing = false, pendingPush = false, applyingRemote = false;
+var pendingRemote = null, dirtyTimer = null, everConnected = false;
+var clientId = Math.random().toString(36).slice(2, 8);
+
+function extractJson(text){
+  if(!text) return null;
+  var start = text.indexOf("{");
+  if(start < 0) return null;
+  var depth = 0, inStr = false, escCh = false;
+  for(var i = start; i < text.length; i++){
+    var ch = text[i];
+    if(inStr){
+      if(escCh) escCh = false;
+      else if(ch === "\\") escCh = true;
+      else if(ch === '"') inStr = false;
+    } else {
+      if(ch === '"') inStr = true;
+      else if(ch === "{") depth++;
+      else if(ch === "}"){
+        depth--;
+        if(depth === 0){
+          try { return JSON.parse(text.slice(start, i + 1)); } catch(e){ return null; }
+        }
+      }
+    }
+  }
+  return null;
+}
+function storeCreate(payload){
+  return fetch(EC_BASE, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(payload)})
+    .then(function(r){ if(!r.ok) throw new Error("create " + r.status); return r.text(); })
+    .then(function(t){ var o = extractJson(t); if(!o || !o.id) throw new Error("create parse"); return o.id; });
+}
+function storeGet(id){
+  return fetch(EC_BASE + "/" + id + "?t=" + Date.now(), {cache:"no-store"})
+    .then(function(r){ if(!r.ok) throw new Error("get " + r.status); return r.text(); })
+    .then(function(t){ var o = extractJson(t); if(!o || typeof o !== "object" || !("scores" in o)) throw new Error("get parse"); return o; });
+}
+function storePut(id, payload){
+  return fetch(EC_BASE + "/" + id, {method:"PUT", headers:{"Content-Type":"application/json"}, body: JSON.stringify(payload)})
+    .then(function(r){ if(!r.ok) throw new Error("put " + r.status); return r.text(); });
+}
+
+/* ---------- 状態 ⇄ ルームデータ ---------- */
+function localPayload(){
+  syncDiamondPts();
+  return {
+    v: 1, rev: roomRev,
+    date: state.date, course: state.course, method: state.method,
+    players: JSON.parse(JSON.stringify(state.players)),
+    pars: state.pars.slice(),
+    scores: JSON.parse(JSON.stringify(state.scores)),
+    yen: state.yen, roundUnit: state.roundUnit, roundMode: state.roundMode,
+    currency: state.currency,
+    medalPts: JSON.parse(JSON.stringify(state.medalPts)),
+    carryover: state.carryover,
+    dpHidden: state.dpHidden.slice()
+  };
+}
+function payloadSignature(p){
+  return JSON.stringify([p.date, p.course, p.method, p.players, p.pars, p.scores,
+    p.yen, p.roundUnit, p.roundMode, p.currency, p.medalPts, p.carryover, p.dpHidden]);
+}
+function applyPayload(p){
+  applyingRemote = true;
+  try {
+    state.date = p.date || ""; state.course = p.course || "";
+    state.method = p.method || "hdcp";
+    if(Array.isArray(p.players) && p.players.length >= 2 && p.players.length <= 8){
+      state.players = p.players.map(function(x){ return {name: String(x.name == null ? "" : x.name), hdcp: (x.hdcp == null ? 0 : x.hdcp)}; });
+    }
+    if(Array.isArray(p.pars) && p.pars.length === 18) state.pars = p.pars.slice();
+    state.scores = blankScores(state.players.length);
+    if(Array.isArray(p.scores)){
+      for(var i = 0; i < state.players.length && i < p.scores.length; i++){
+        for(var h = 0; h < 18 && h < p.scores[i].length; h++){
+          var c = p.scores[i][h] || {};
+          state.scores[i][h] = {
+            s: (c.s == null ? null : c.s), p: (c.p == null ? null : c.p),
+            m: (c.m == null ? null : c.m),
+            np: !!c.np, kh: !!c.kh, sao: !!c.sao
+          };
+        }
+      }
+    }
+    if(typeof p.yen === "number") state.yen = p.yen;
+    if(typeof p.roundUnit === "number") state.roundUnit = p.roundUnit;
+    if(p.roundMode) state.roundMode = p.roundMode;
+    if(p.currency) state.currency = p.currency;
+    if(p.medalPts) state.medalPts = Object.assign({}, state.medalPts, p.medalPts);
+    if(typeof p.carryover === "boolean") state.carryover = p.carryover;
+    if(Array.isArray(p.dpHidden)) state.dpHidden = p.dpHidden.slice();
+    syncDiamondPts();
+    // セットアップ画面の入力欄も合わせる
+    var dEl = $("inDate"); if(dEl) dEl.value = state.date || "";
+    var cEl = $("inCourse"); if(cEl && document.activeElement !== cEl) cEl.value = state.course || "";
+    var segM = $("segMethod");
+    if(segM) segM.querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x.dataset.m === state.method); });
+    var mh = $("methodHint"); if(mh && typeof METHOD_HINTS !== "undefined") mh.textContent = METHOD_HINTS[state.method];
+    rerenderCurrentView();
+    rebuildMySelects();
+  } finally { applyingRemote = false; }
+}
+function rerenderCurrentView(){
+  renderBand(); renderPlayers(); renderPars();
+  if(currentView === "input") renderInput();
+  else if(currentView === "card") renderCard();
+  else if(currentView === "progress") renderProgress();
+  else if(currentView === "result") renderResult();
+}
+/* 競合マージ：基準(base)から変わっていない側は相手を採用、両方変わったセルは自分の入力を優先 */
+function cellEq(a, b){ return JSON.stringify(a) === JSON.stringify(b); }
+function mergePayloads(base, local, remote){
+  var out = JSON.parse(JSON.stringify(remote)); // 設定類はサーバー側（相手）を優先
+  if(!base) return out;
+  if(local.players.length !== remote.players.length || local.scores.length !== remote.scores.length){
+    return out; // 人数が変わるような構造変更時は相手を優先
+  }
+  // 名前・ハンデ：自分だけが変えた分は自分の変更を残す
+  out.players = remote.players.map(function(rp, i){
+    var bp = base.players[i] || {}, lp = local.players[i] || {};
+    return {
+      name: (!cellEq(lp.name, bp.name) && cellEq(rp.name, bp.name)) ? lp.name : rp.name,
+      hdcp: (!cellEq(lp.hdcp, bp.hdcp) && cellEq(rp.hdcp, bp.hdcp)) ? lp.hdcp : rp.hdcp
+    };
+  });
+  // スコア：セル単位でマージ
+  out.scores = remote.scores.map(function(rRow, i){
+    return rRow.map(function(rCell, h){
+      var bCell = base.scores[i] && base.scores[i][h];
+      var lCell = local.scores[i] && local.scores[i][h];
+      if(bCell === undefined || lCell === undefined) return rCell;
+      if(cellEq(lCell, bCell)) return rCell;   // 自分は触っていない → 相手
+      if(cellEq(rCell, bCell)) return lCell;   // 相手は触っていない → 自分
+      return lCell;                            // 両方変更 → 自分を優先
+    });
+  });
+  // 日付・コース：自分だけが変えた場合は自分を残す
+  if(!cellEq(local.date, base.date) && cellEq(remote.date, base.date)) out.date = local.date;
+  if(!cellEq(local.course, base.course) && cellEq(remote.course, base.course)) out.course = local.course;
+  return out;
+}
+
+/* ---------- 同期エンジン ---------- */
+function timeStr(){ var d = new Date(); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + ":" + ("0" + d.getSeconds()).slice(-2); }
+function setSyncStatus(txt, mode){
+  document.querySelectorAll(".sync-status-text").forEach(function(el){ el.textContent = txt; });
+  var pill = $("syncPill");
+  if(pill){
+    pill.textContent = txt;
+    pill.className = "sync-pill" + (mode ? " " + mode : "");
+  }
+}
+function syncDirtySoon(){
+  if(!roomId || applyingRemote) return;
+  setSyncStatus("未送信の変更があります…", "wait");
+  if(dirtyTimer) clearTimeout(dirtyTimer);
+  dirtyTimer = setTimeout(pushRoom, 900);
+}
+function pushRoom(){
+  if(!roomId) return;
+  if(pushing){ pendingPush = true; return; }
+  var snap = localPayload();
+  if(payloadSignature(snap) === lastSignature){ setSyncStatus("同期済み " + timeStr(), "live"); return; }
+  pushing = true;
+  setSyncStatus("送信中…", "wait");
+  storeGet(roomId).then(function(latest){
+    var toSend = snap;
+    if(latest && typeof latest.rev === "number" && latest.rev !== roomRev){
+      toSend = mergePayloads(basePayload, snap, latest);
+      roomRev = latest.rev;
+      applyPayload(toSend);
+      toSend = localPayload();
+    }
+    toSend.rev = roomRev + 1;
+    toSend.updatedAt = Date.now(); toSend.updatedBy = clientId;
+    return storePut(roomId, toSend).then(function(){
+      roomRev = toSend.rev;
+      basePayload = JSON.parse(JSON.stringify(toSend));
+      lastSignature = payloadSignature(toSend);
+      everConnected = true;
+      setSyncStatus("同期済み " + timeStr(), "live");
+    });
+  }).catch(function(){
+    setSyncStatus("オフライン：この端末で入力を続けられます（復帰後に自動で同期します）", "off");
+  }).then(function(){
+    pushing = false;
+    if(pendingPush){ pendingPush = false; pushRoom(); }
+  });
+}
+function isEditingText(){
+  var a = document.activeElement;
+  if(!a) return false;
+  return a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.tagName === "SELECT";
+}
+function pollRoom(){
+  if(!roomId || pushing) return;
+  storeGet(roomId).then(function(latest){
+    if(!latest || typeof latest.rev !== "number") return;
+    if(latest.rev <= roomRev){
+      if(payloadSignature(localPayload()) === lastSignature) setSyncStatus("同期済み " + timeStr(), "live");
+      return;
+    }
+    if(isEditingText()){ pendingRemote = latest; return; }
+    pendingRemote = null;
+    var local = localPayload();
+    if(payloadSignature(local) !== lastSignature){
+      // 自分にも未送信の変更がある → マージして送り返す
+      var merged = mergePayloads(basePayload, local, latest);
+      roomRev = latest.rev;
+      basePayload = JSON.parse(JSON.stringify(latest));
+      applyPayload(merged);
+      lastSignature = payloadSignature(latest);
+      toast("他の人の入力を取り込みました");
+      pushRoom();
+    } else {
+      roomRev = latest.rev;
+      basePayload = JSON.parse(JSON.stringify(latest));
+      lastSignature = payloadSignature(latest);
+      applyPayload(latest);
+      everConnected = true;
+      setSyncStatus("同期済み " + timeStr(), "live");
+      toast("他の人の入力が反映されました");
+    }
+  }).catch(function(){
+    if(roomId) setSyncStatus("オフライン：この端末で入力を続けられます（復帰後に自動で同期します）", "off");
+  });
+}
+setInterval(function(){ if(roomId && !document.hidden) pollRoom(); }, 4000);
+setInterval(function(){
+  if(!roomId || applyingRemote) return;
+  if(pendingRemote && !isEditingText()){ pollRoom(); return; }
+  if(!pushing && payloadSignature(localPayload()) !== lastSignature) pushRoom();
+}, 2500);
+document.addEventListener("visibilitychange", function(){ if(!document.hidden && roomId) pollRoom(); });
+window.addEventListener("online", function(){ if(roomId){ pollRoom(); pushRoom(); } });
+window.addEventListener("offline", function(){ if(roomId) setSyncStatus("オフライン：この端末で入力を続けられます（復帰後に自動で同期します）", "off"); });
+document.addEventListener("focusout", function(){ if(pendingRemote && roomId) setTimeout(pollRoom, 300); });
+
+/* ---------- ルームUI ---------- */
+function renderRoomUI(){
+  var solo = $("roomSoloUI"), act = $("roomActiveUI");
+  if(!solo || !act) return;
+  if(roomId){
+    solo.style.display = "none"; act.style.display = "";
+    $("roomCodeText").textContent = roomId;
+    setSyncStatus(everConnected ? "同期済み" : "接続中…", everConnected ? "live" : "wait");
+  } else {
+    solo.style.display = ""; act.style.display = "none";
+    setSyncStatus("単独モード（ルーム未参加）", "");
+    document.querySelectorAll(".sync-status-text").forEach(function(el){ el.textContent = "単独モード（ルーム未参加）"; });
+  }
+  rebuildMySelects();
+}
+function rebuildMySelects(){
+  ["myPiSelect", "myPiSelect2"].forEach(function(id){
+    var sel = $(id); if(!sel) return;
+    var cur = sel.value;
+    sel.innerHTML = '<option value="">（未選択）</option>' + state.players.map(function(p, i){
+      return '<option value="' + i + '">' + esc(p.name || ("プレイヤー" + (i + 1))) + "</option>";
+    }).join("");
+    sel.value = (myPi != null && myPi < state.players.length) ? String(myPi) : (cur || "");
+    if(sel.value === "" && myPi != null) myPi = null;
+  });
+}
+function setMyPi(v){
+  myPi = (v === "" || v == null) ? null : +v;
+  rebuildMySelects();
+  if(currentView === "input") renderInput();
+  if(myPi != null) toast("あなたは「" + (state.players[myPi].name || ("プレイヤー" + (myPi + 1))) + "」です");
+}
+function startRoom(id, payload){
+  roomId = id;
+  roomRev = (payload && typeof payload.rev === "number") ? payload.rev : 1;
+  basePayload = payload ? JSON.parse(JSON.stringify(payload)) : localPayload();
+  lastSignature = payloadSignature(basePayload);
+  everConnected = true;
+  try { history.replaceState(null, "", "#r=" + id); } catch(e){}
+  renderRoomUI();
+  setSyncStatus("同期済み " + timeStr(), "live");
+}
+function createRoom(){
+  var btn = $("btnCreateRoom");
+  btn.disabled = true; btn.textContent = "ルームを作成中…";
+  setSyncStatus("ルームを作成中…", "wait");
+  var p = localPayload(); p.rev = 1; p.updatedAt = Date.now(); p.updatedBy = clientId;
+  storeCreate(p).then(function(id){
+    startRoom(id, p);
+    toast("ルームを作成しました。このページのリンクとルームコードを全員に伝えてください");
+  }).catch(function(){
+    setSyncStatus("ルームを作成できませんでした（通信エラー）。単独モードで続行できます", "off");
+    toast("ルームを作成できませんでした。通信環境を確認してください");
+  }).then(function(){
+    btn.disabled = false; btn.textContent = "ルームを作る（連動を開始）";
+  });
+}
+function joinRoom(code, silent){
+  code = String(code || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+  if(!code){ if(!silent) toast("ルームコードを入力してください"); return; }
+  setSyncStatus("ルームに接続中…", "wait");
+  storeGet(code).then(function(payload){
+    applyPayload(payload);
+    startRoom(code, payload);
+    toast("ルームに参加しました。全員の入力が連動します");
+  }).catch(function(){
+    setSyncStatus("ルームが見つかりませんでした", "off");
+    if(!silent) toast("ルームが見つかりませんでした。コードを確認してください");
+  });
+}
+function leaveRoom(){
+  roomId = null; roomRev = 0; basePayload = null; lastSignature = ""; pendingRemote = null; everConnected = false;
+  try { history.replaceState(null, "", "#"); } catch(e){}
+  renderRoomUI();
+  toast("ルームから抜けました（単独モード）。この端末のデータはそのまま残ります");
+}
+function copyTextGeneric(text, doneMsg){
+  function done(){ toast(doneMsg); }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done, function(){
+      var ta = document.createElement("textarea");
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); } catch(e){}
+      document.body.removeChild(ta); done();
+    });
+  } else {
+    var ta2 = document.createElement("textarea");
+    ta2.value = text; document.body.appendChild(ta2); ta2.select();
+    try { document.execCommand("copy"); } catch(e){}
+    document.body.removeChild(ta2); done();
+  }
+}
+
+/* 既存の描画関数にフック：変更検知と「自分のカード」の装飾 */
+var _renderInputSync = renderInput;
+renderInput = function(){
+  _renderInputSync();
+  var list = $("entryList");
+  if(list){
+    var cards = list.querySelectorAll(".entry");
+    for(var i = 0; i < cards.length; i++){
+      if(myPi === i){
+        cards[i].classList.add("mine");
+        var who = cards[i].querySelector(".who");
+        if(who && !who.querySelector(".me-badge")){
+          var b = document.createElement("span");
+          b.className = "me-badge"; b.textContent = "あなた";
+          who.appendChild(b);
+        }
+      }
+      if(focusMine && myPi != null && i !== myPi) cards[i].style.display = "none";
+    }
+  }
+  var fb = $("btnFocusMine");
+  if(fb) fb.textContent = focusMine ? "全員表示に戻す" : "自分だけ表示";
+  syncDirtySoon();
+};
+var _renderPlayersSync = renderPlayers;
+renderPlayers = function(){ _renderPlayersSync(); rebuildMySelects(); syncDirtySoon(); };
+var _renderParsSync = renderPars;
+renderPars = function(){ _renderParsSync(); syncDirtySoon(); };
+var _renderBandSync = renderBand;
+renderBand = function(){ _renderBandSync(); syncDirtySoon(); };
+var _renderResultSoftSync = renderResultSoft;
+renderResultSoft = function(){ _renderResultSoftSync(); syncDirtySoon(); };
+var _renderDpNavSync = renderDpNav;
+renderDpNav = function(){ _renderDpNavSync(); syncDirtySoon(); };
+document.addEventListener("input", function(e){
+  if(e.target && e.target.classList && (e.target.classList.contains("hcIn") || e.target.classList.contains("nmIn"))) syncDirtySoon();
+});
+
+/* ボタンの結線 */
+$("btnCreateRoom").addEventListener("click", createRoom);
+$("btnJoinRoom").addEventListener("click", function(){ joinRoom($("inJoinCode").value, false); });
+$("inJoinCode").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); joinRoom(this.value, false); } });
+$("btnLeaveRoom").addEventListener("click", leaveRoom);
+$("btnSyncNow").addEventListener("click", function(){ pollRoom(); pushRoom(); toast("同期しました"); });
+$("btnCopyCode").addEventListener("click", function(){ copyTextGeneric(roomId, "ルームコードをコピーしました"); });
+$("myPiSelect").addEventListener("change", function(){ setMyPi(this.value); });
+$("myPiSelect2").addEventListener("change", function(){ setMyPi(this.value); });
+$("btnFocusMine").addEventListener("click", function(){
+  if(myPi == null){ toast("先に「自分」で名前を選んでください"); return; }
+  focusMine = !focusMine;
+  renderInput();
+});
+
+/* 初期化：URLハッシュにルームコードがあれば自動参加 */
+renderRoomUI();
+(function(){
+  var m = /#r=([a-z0-9]+)/i.exec(location.hash || "");
+  if(m) joinRoom(m[1], true);
+})();
+</script>
+
+</body>
+</html>

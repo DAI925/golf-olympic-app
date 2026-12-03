@@ -264,10 +264,16 @@ body{background:#fff}
 
 <!-- ============ SETUP ============ -->
 <section class="view on" id="view-setup">
+<div class="card" id="howtoCard" style="margin-bottom:14px">
+<b>使い方（3ステップ）</b>
+<p style="margin:6px 0 2px">① ルームを作って、参加リンクを全員に送る（1人でもそのまま使えます）</p>
+<p style="margin:2px 0">② ホールごとに、打数・パット・メダルを入力する</p>
+<p style="margin:2px 0 0">③ 「順位・精算」タブで結果と精算を見る</p>
+</div>
 <h2 class="sec"><span class="no">連</span>連動ルーム（全員で同時入力）</h2>
 <div class="card room-card" id="roomCard">
 <div class="room-head"><b>みんなで連動入力</b><span class="sync-pill" id="syncPill">単独モード（ルーム未参加）</span></div>
-<p class="hint" style="margin-top:0">ルームを作るとルームコードが発行されます。このページのリンク（画面の共有機能で送れます）とルームコードを全員に伝えると、全員が同じルームに入って、各自の入力が数秒で全員の画面に反映されます。登録は全員不要です。ルームに参加していない場合は、これまでどおり単独でも使えます。</p>
+<p class="hint" style="margin-top:0">ルームを作ったら、「参加リンクを送る」ボタンで全員にリンクを送るだけです。リンクを開いた人は自動で同じルームに入り、各自の入力が数秒で全員の画面に反映されます。登録は全員不要です。ルームに入らない場合は、1人でもそのまま使えます。</p>
 <div id="roomSoloUI">
 <div class="btn-row" style="margin-top:0">
 <button class="btn primary" id="btnCreateRoom" style="flex:1">ルームを作る（連動を開始）</button>
@@ -280,10 +286,13 @@ body{background:#fff}
 </div>
 <div id="roomActiveUI" style="display:none">
 <div class="room-code-box">ルームコード　<b id="roomCodeText"></b></div>
-<div class="btn-row">
-<button class="btn primary small" id="btnCopyCode">コードをコピー</button>
+<div class="btn-row" style="margin-top:0">
+<button class="btn primary" id="btnShareLink" style="flex:1">参加リンクを送る</button>
 </div>
-<p class="hint">参加の手順：①このページのリンクを画面の共有機能で全員に送る　②ルームコードも全員に伝える　③参加者はページを開き、「参加コード」欄にコードを入力すると同じルームに入れます。共有リンクの末尾に「#r=コード」を付けて送ると、開くだけで自動で参加できます。</p>
+<div class="btn-row">
+<button class="btn small" id="btnCopyCode">コードをコピー</button>
+</div>
+<p class="hint">参加の手順：①上の「参加リンクを送る」ボタンで全員にリンクを送る　②リンクを開いた人は自動でこのルームに入ります（コード入力は不要です）。リンクが開けない場合だけ、ルームコードを伝えて「参加コード」欄に入力してもらってください。</p>
 <label class="fl">あなたは誰ですか？（自分の名前を選んでください）</label>
 <select id="myPiSelect"></select>
 <p class="hint">自分の名前を選ぶと、スコア入力で自分のカードが目立つようになります。他の人の分を入力・修正することもできます（スコアキーパー役）。名前は上のプレイヤー設定で変更できます。</p>
@@ -296,6 +305,7 @@ body{background:#fff}
 <p class="hint" style="margin-bottom:0">⚠ ルームコード（リンク）を知っている人は誰でも内容を見たり編集したりできます。住所・電話番号などの個人情報は入力しないでください。同期には外部の無料ストレージを使っているため、長期間使わないルームのデータは消える場合があります。大事な結果は「順位・精算」タブの共有テキストで残してください。</p>
 </div>
 
+<p class="hint" id="lockNoteSetup" style="display:none;color:var(--red);font-weight:700">ラウンド開始後は設定を変更できません（スコアをすべてリセットすると変更できます）。</p>
 <h2 class="sec"><span class="no">1</span>ラウンド情報</h2>
 <div class="card">
 <div class="row">
@@ -416,6 +426,7 @@ body{background:#fff}
 
 <h2 class="sec"><span class="no">6</span>オリンピック精算</h2>
 <div class="card">
+<p class="hint" id="lockNoteResult" style="display:none;color:var(--red);font-weight:700;margin-top:0">ラウンド開始後は設定を変更できません（スコアをすべてリセットすると変更できます）。</p>
 <div class="settings-grid">
 <div><label class="fl" style="margin-top:0">通貨</label>
 <div class="seg" id="segCurrency">
@@ -537,6 +548,20 @@ pendingConfirmFn=null; $("confirmBar").classList.remove("show");
 });
 function playerHasData(pi){
 return state.scores[pi].some(function(c){ return c.s!=null||c.p!=null||c.m||c.np||c.kh||c.sao;});
+}
+function roundStarted(){
+return state.scores.some(function(row){ return row.some(function(c){ return c.s!=null||c.p!=null||c.m||c.np||c.kh||c.sao; }); });
+}
+function settingsLocked(){ return roundStarted(); }
+function refreshLockNotes(){
+var locked=settingsLocked();
+["lockNoteSetup","lockNoteResult"].forEach(function(id){ var el=$(id); if(el) el.style.display = locked? "": "none"; });
+["segMethod","segCurrency","segCarry"].forEach(function(id){ var seg=$(id); if(seg) seg.querySelectorAll("button").forEach(function(b){ b.disabled=locked; }); });
+var iy=$("inYen"); if(iy) iy.disabled=locked;
+var ru=$("inRoundUnit"); if(ru) ru.disabled=locked;
+var rm=$("inRoundMode"); if(rm) rm.disabled=locked;
+var br=$("btnDpRandom"); if(br) br.disabled=locked;
+var bs=$("btnParStd"); if(bs) bs.disabled=locked;
 }
 function playerTotals(pi){
 var out=0,inn=0,outN=0,innN=0,putts=0,entered=0,h;
@@ -768,6 +793,7 @@ gross:"ハンデなし、グロススコアだけで順位を決めます。"
 };
 $("segMethod").querySelectorAll("button").forEach(function(b){
 b.addEventListener("click", function(){
+if(settingsLocked()){ toast("ラウンド開始後は設定を変更できません"); return;}
 state.method=b.dataset.m;
 $("segMethod").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x===b);});
 $("methodHint").textContent = METHOD_HINTS[state.method];
@@ -810,7 +836,7 @@ var box=$("playerList"); box.innerHTML="";
 state.players.forEach(function(p,pi){
 var row=document.createElement("div"); row.className="player-row";
 var hdcpHtml = state.method==="hdcp"
-? '<div class="hc"><label class="fl">ハンデ</label><input type="number" step="0.1" inputmode="decimal" value="'+esc(p.hdcp)+'" data-pi="'+pi+'" class="hcIn"></div>'
+? '<div class="hc"><label class="fl">ハンデ</label><input type="number" step="0.1" inputmode="decimal" value="'+esc(p.hdcp)+'" data-pi="'+pi+'" class="hcIn"'+(settingsLocked()?' disabled style="opacity:.6"':"")+'></div>'
 : '<div class="hc"><label class="fl">ハンデ</label><input type="number" value="" placeholder="自動" disabled></div>';
 row.innerHTML =
 '<div class="nm"><label class="fl">プレイヤー'+(pi+1)+'</label><input type="text" value="'+esc(p.name)+'" data-pi="'+pi+'" class="nmIn" placeholder="名前"></div>'
@@ -840,6 +866,7 @@ askConfirm((state.players[pi].name||("プレイヤー"+(pi+1)))+" の入力済�
 });
 });
 $("btnAddPlayer").disabled = state.players.length>=8;
+refreshLockNotes();
 }
 if($("segCount")){
 $("segCount").querySelectorAll("button").forEach(function(b){
@@ -863,7 +890,9 @@ for(var i=from;i<from+9;i++){
 var c=document.createElement("div"); c.className="par-cell";
 c.innerHTML='<div class="hl">'+(h+1)+'番</div>';
 var b=document.createElement("button"); b.textContent=state.pars[h]; b.type="button";
+if(settingsLocked()) b.disabled=true;
 b.addEventListener("click", function(){
+if(settingsLocked()){ toast("ラウンド開始後は設定を変更できません"); return;}
 state.pars[h] = state.pars[h]>=5? 3: state.pars[h]+1;
 renderPars();
 });
@@ -873,8 +902,9 @@ c.appendChild(b); el.appendChild(c);
 }
 build($("parOut"),0); build($("parIn"),9);
 $("parTotal").textContent = "OUT パー"+parHalf(0)+" ／ IN パー"+parHalf(9)+" ／ 合計 パー"+parTotal();
+refreshLockNotes();
 }
-$("btnParStd").addEventListener("click", function(){ state.pars=STD_PAR.slice(); renderPars(); toast("標準のパー72に戻しました");});
+$("btnParStd").addEventListener("click", function(){ if(settingsLocked()){ toast("ラウンド開始後は設定を変更できません"); return;} state.pars=STD_PAR.slice(); renderPars(); toast("標準のパー72に戻しました");});
 
 $("btnStart").addEventListener("click", function(){
 var namesOk = state.players.every(function(p){ return (p.name||"").trim()!=="";});
@@ -885,6 +915,7 @@ $("btnReset").addEventListener("click", function(){
 if(!confirmReset()) return;
 state.scores = blankScores(state.players.length);
 state.hole=0; randomHidden();
+renderPlayers(); renderPars();
 toast("スコアをすべてリセットしました");
 });
 var resetArmed=false;
@@ -1170,7 +1201,9 @@ for(var h=0;h<18;h++){
 (function(hh){
 var b=document.createElement("button"); b.type="button"; b.textContent=hh+1;
 if(state.dpHidden.indexOf(hh)>=0) b.className="on";
+if(settingsLocked()) b.disabled=true;
 b.addEventListener("click", function(){
+if(settingsLocked()){ toast("ラウンド開始後は設定を変更できません"); return;}
 var i=state.dpHidden.indexOf(hh);
 if(i>=0) state.dpHidden.splice(i,1);
 else {
@@ -1189,7 +1222,7 @@ if(state.dpHidden.length!==12){ dw.style.display=""; dw.textContent="隠しホ�
 else dw.style.display="none";
 }
 }
-$("btnDpRandom").addEventListener("click", function(){ randomHidden(); renderResult(); toast("隠しホールを選び直しました");});
+$("btnDpRandom").addEventListener("click", function(){ if(settingsLocked()){ toast("ラウンド開始後は設定を変更できません"); return;} randomHidden(); renderResult(); toast("隠しホールを選び直しました");});
 
 function syncRoundUnits(){
 var lists={
@@ -1219,7 +1252,7 @@ d.innerHTML='<label>プラチナ（自動）<br><span style="font-weight:400;fon
 } else if(m.key==="platinum"){
 d.innerHTML='<label>プラチナ<br><span style="font-weight:400;font-size:11px">5人打ちのときだけ使用（5点）</span></label><input type="number" value="'+state.medalPts.platinum+'" data-mk="platinum" disabled style="opacity:.6;background:var(--surface2)">';
 } else {
-d.innerHTML='<label>'+m.name+'（点）</label><input type="number" min="0" max="30" step="1" inputmode="numeric" value="'+state.medalPts[m.key]+'" data-mk="'+m.key+'">';
+d.innerHTML='<label>'+m.name+'（点）</label><input type="number" min="0" max="30" step="1" inputmode="numeric" value="'+state.medalPts[m.key]+'" data-mk="'+m.key+'"'+(settingsLocked()?" disabled":"")+'>';
 }
 mp.appendChild(d);
 });
@@ -1230,6 +1263,7 @@ inp.addEventListener("input", function(){ var v=parseInt(this.value,10); if(isNa
 $("dpCard").style.display = state.method==="dp"? "": "none";
 renderDpNav();
 renderResultSoft();
+refreshLockNotes();
 }
 function renderResultSoft(){
 // ranking
@@ -1240,7 +1274,7 @@ ranks.forEach(function(r){
 html+='<tr class="'+(r.complete&&r.rank===1?"top":"")+'"><td>'+(r.complete? ((r.rank===1?'<span class="crown">👑</span> ':"")+r.rank+'位') : "入力中")+'</td><td>'+esc(r.name)+(r.complete?"":' <span style="font-size:12px;color:var(--ink2)">（'+r.entered+'/18H）</span>')+'</td><td>'
 +(r.entered? r.gross: "–")+'</td><td>'+(state.method==="gross"?"—":r.hd)+'</td><td><b>'+(r.complete? r.net: "–")+'</b></td><td>'+r.putts+'</td></tr>';
 });
-var incompleteNames = ranks.filter(function(r){return !r.complete;}).map(function(r){return r.name+"（"+r.entered+"/18H）";});
+var incompleteNames = ranks.filter(function(r){return !r.complete;}).map(function(r){return esc(r.name)+"（"+r.entered+"/18H）";});
 html+="</table><p class='hint' style='margin-bottom:0'>方式："+methodName+"方式"
 +(state.method==="dp"?"（隠しホール"+state.dpHidden.length+"H："+state.dpHidden.map(function(h){return h+1;}).join("・")+"）":"")
 +" ／ 順位は18ホールすべて入力したプレイヤーだけで確定します。"
@@ -1291,6 +1325,7 @@ buildShareText();
 }
 $("segCarry").querySelectorAll("button").forEach(function(b){
 b.addEventListener("click", function(){
+if(settingsLocked()){ toast("ラウンド開始後は設定を変更できません"); return;}
 state.carryover = b.dataset.c==="on";
 $("segCarry").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x===b);});
 renderResultSoft();
@@ -1298,6 +1333,7 @@ renderResultSoft();
 });
 $("segCurrency").querySelectorAll("button").forEach(function(b){
 b.addEventListener("click", function(){
+if(settingsLocked()){ toast("ラウンド開始後は設定を変更できません"); return;}
 state.currency=b.dataset.cur;
 $("segCurrency").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x===b);});
 $("yenLabel").textContent="1点あたりの金額（"+curUnit()+"）";
@@ -1364,6 +1400,9 @@ var focusMine = false;      // 入力画面で自分だけ表示
 var pushing = false, pendingPush = false, applyingRemote = false;
 var pendingRemote = null, dirtyTimer = null, everConnected = false;
 var clientId = Math.random().toString(36).slice(2, 8);
+var dirtyMap = {};          // 未送信の変更（basePayload との差分）: キー → 値の控え
+var DEFAULT_MEDAL_PTS = {diamond:8, platinum:5, gold:3, silver:2, bronze:1, iron:0, sand:3, birdie:3, eagle:10, nearpin:3, keshi:1, sao:3};
+var MEDAL_KEY_LIST = MEDALS.map(function(m){ return m.key; });
 
 function extractJson(text){
   if(!text) return null;
@@ -1408,7 +1447,7 @@ function storePut(id, payload){
 function localPayload(){
   syncDiamondPts();
   return {
-    v: 1, rev: roomRev,
+    v: 1, rev: roomRev, ver: roomRev, writer: clientId,
     date: state.date, course: state.course, method: state.method,
     players: JSON.parse(JSON.stringify(state.players)),
     pars: state.pars.slice(),
@@ -1424,35 +1463,102 @@ function payloadSignature(p){
   return JSON.stringify([p.date, p.course, p.method, p.players, p.pars, p.scores,
     p.yen, p.roundUnit, p.roundMode, p.currency, p.medalPts, p.carryover, p.dpHidden]);
 }
+/* ---------- 受信データの無害化 ----------
+   リモート（保存データ）は信用しない：数値は Number() で数値化し、範囲外・NaN は既定値に落とす。
+   文字列は長さを切り、描画側では esc() を通す（この関数では型だけを保証する）。 */
+function payloadVer(p){
+  if(!p) return 0;
+  if(typeof p.ver === "number" && isFinite(p.ver)) return Math.floor(p.ver);
+  if(typeof p.rev === "number" && isFinite(p.rev)) return Math.floor(p.rev);
+  return 0;
+}
+function numInRange(v, def, min, max){
+  var n = Number(v);
+  if(!isFinite(n)) return def;
+  if(n < min) return min;
+  if(n > max) return max;
+  return n;
+}
+function intOrNullRange(v, min, max){
+  if(v === null || v === undefined || v === "") return null;
+  var n = Number(v);
+  if(!isFinite(n)) return null;
+  n = Math.round(n);
+  if(n < min || n > max) return null;
+  return n;
+}
+function sanitizePayload(p){
+  if(!p || typeof p !== "object") return null;
+  var out = {v: 1}, i, h;
+  out.ver = payloadVer(p); out.rev = out.ver;
+  out.writer = (typeof p.writer === "string") ? p.writer.slice(0, 64) : ((typeof p.updatedBy === "string") ? p.updatedBy.slice(0, 64) : "");
+  out.date = (typeof p.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(p.date)) ? p.date : "";
+  out.course = String(p.course == null ? "" : p.course).slice(0, 80);
+  out.method = (p.method === "hdcp" || p.method === "dp" || p.method === "gross") ? p.method : "hdcp";
+  var players = [];
+  if(Array.isArray(p.players)){
+    for(i = 0; i < p.players.length && i < 8; i++){
+      var xp = p.players[i] || {};
+      players.push({name: String(xp.name == null ? "" : xp.name).slice(0, 40), hdcp: numInRange(xp.hdcp, 0, -20, 72)});
+    }
+  }
+  while(players.length < 2) players.push({name: "プレイヤー" + (players.length + 1), hdcp: 0});
+  out.players = players;
+  out.pars = [];
+  for(h = 0; h < 18; h++){
+    var pv = Array.isArray(p.pars) ? Number(p.pars[h]) : NaN;
+    out.pars.push(isFinite(pv) ? Math.min(5, Math.max(3, Math.round(pv))) : STD_PAR[h]);
+  }
+  out.scores = [];
+  for(i = 0; i < players.length; i++){
+    var row = [];
+    for(h = 0; h < 18; h++){
+      var c = (Array.isArray(p.scores) && Array.isArray(p.scores[i]) && p.scores[i][h] && typeof p.scores[i][h] === "object") ? p.scores[i][h] : {};
+      row.push({
+        s: intOrNullRange(c.s, 1, 15),
+        p: intOrNullRange(c.p, 0, 15),
+        m: (MEDAL_KEY_LIST.indexOf(c.m) >= 0) ? c.m : null,
+        np: c.np === true, kh: c.kh === true, sao: c.sao === true
+      });
+    }
+    out.scores.push(row);
+  }
+  out.yen = Math.round(numInRange(p.yen, 100, 0, 1000000));
+  out.roundUnit = Math.round(numInRange(p.roundUnit, 100, 1, 1000));
+  out.roundMode = (p.roundMode === "round" || p.roundMode === "floor" || p.roundMode === "ceil") ? p.roundMode : "round";
+  out.currency = (p.currency === "THB") ? "THB" : "JPY";
+  var mp = (p.medalPts && typeof p.medalPts === "object") ? p.medalPts : {};
+  out.medalPts = {};
+  POINT_ITEMS.forEach(function(m){ out.medalPts[m.key] = Math.round(numInRange(mp[m.key], DEFAULT_MEDAL_PTS[m.key], 0, 30)); });
+  out.carryover = (p.carryover !== false);
+  out.dpHidden = [];
+  if(Array.isArray(p.dpHidden)){
+    var seen = {};
+    p.dpHidden.forEach(function(x){
+      var n = Number(x);
+      if(isFinite(n)){ n = Math.round(n); if(n >= 0 && n < 18 && !seen[n]){ seen[n] = 1; out.dpHidden.push(n); } }
+    });
+    out.dpHidden = out.dpHidden.slice(0, 12).sort(function(a, b){ return a - b; });
+  }
+  return out;
+}
 function applyPayload(p){
+  var sp = sanitizePayload(p);
+  if(!sp) return;
   applyingRemote = true;
   try {
-    state.date = p.date || ""; state.course = p.course || "";
-    state.method = p.method || "hdcp";
-    if(Array.isArray(p.players) && p.players.length >= 2 && p.players.length <= 8){
-      state.players = p.players.map(function(x){ return {name: String(x.name == null ? "" : x.name), hdcp: (x.hdcp == null ? 0 : x.hdcp)}; });
-    }
-    if(Array.isArray(p.pars) && p.pars.length === 18) state.pars = p.pars.slice();
-    state.scores = blankScores(state.players.length);
-    if(Array.isArray(p.scores)){
-      for(var i = 0; i < state.players.length && i < p.scores.length; i++){
-        for(var h = 0; h < 18 && h < p.scores[i].length; h++){
-          var c = p.scores[i][h] || {};
-          state.scores[i][h] = {
-            s: (c.s == null ? null : c.s), p: (c.p == null ? null : c.p),
-            m: (c.m == null ? null : c.m),
-            np: !!c.np, kh: !!c.kh, sao: !!c.sao
-          };
-        }
-      }
-    }
-    if(typeof p.yen === "number") state.yen = p.yen;
-    if(typeof p.roundUnit === "number") state.roundUnit = p.roundUnit;
-    if(p.roundMode) state.roundMode = p.roundMode;
-    if(p.currency) state.currency = p.currency;
-    if(p.medalPts) state.medalPts = Object.assign({}, state.medalPts, p.medalPts);
-    if(typeof p.carryover === "boolean") state.carryover = p.carryover;
-    if(Array.isArray(p.dpHidden)) state.dpHidden = p.dpHidden.slice();
+    state.date = sp.date; state.course = sp.course;
+    state.method = sp.method;
+    state.players = sp.players.map(function(x){ return {name: x.name, hdcp: x.hdcp}; });
+    state.pars = sp.pars.slice();
+    state.scores = JSON.parse(JSON.stringify(sp.scores));
+    state.yen = sp.yen;
+    state.roundUnit = sp.roundUnit;
+    state.roundMode = sp.roundMode;
+    state.currency = sp.currency;
+    state.medalPts = Object.assign({}, sp.medalPts);
+    state.carryover = sp.carryover;
+    state.dpHidden = sp.dpHidden.slice();
     syncDiamondPts();
     // セットアップ画面の入力欄も合わせる
     var dEl = $("inDate"); if(dEl) dEl.value = state.date || "";
@@ -1471,36 +1577,53 @@ function rerenderCurrentView(){
   else if(currentView === "progress") renderProgress();
   else if(currentView === "result") renderResult();
 }
-/* 競合マージ：基準(base)から変わっていない側は相手を採用、両方変わったセルは自分の入力を優先 */
+/* ---------- 未送信分（dirty）の管理と再適用 ----------
+   dirty = 最後に同期した内容（basePayload）から自分が変えた単位の一覧。
+   送信・受信のどちらでも、リモート側を土台にして dirty の単位だけを載せ直すので、
+   他の人の入力を消さず、自分の未送信分も保持される。 */
 function cellEq(a, b){ return JSON.stringify(a) === JSON.stringify(b); }
-function mergePayloads(base, local, remote){
-  var out = JSON.parse(JSON.stringify(remote)); // 設定類はサーバー側（相手）を優先
-  if(!base) return out;
-  if(local.players.length !== remote.players.length || local.scores.length !== remote.scores.length){
-    return out; // 人数が変わるような構造変更時は相手を優先
+function refreshDirty(){
+  if(!basePayload){ dirtyMap = {}; return; }
+  var cur = localPayload(), base = basePayload, i, h;
+  var next = {};
+  if(cur.players.length !== base.players.length || cur.scores.length !== base.scores.length){
+    next["structure"] = {players: cur.players, scores: cur.scores};
+  } else {
+    for(i = 0; i < cur.players.length; i++){
+      if(!cellEq(cur.players[i].name, base.players[i].name)) next["pname:" + i] = cur.players[i].name;
+      if(!cellEq(cur.players[i].hdcp, base.players[i].hdcp)) next["phdcp:" + i] = cur.players[i].hdcp;
+      for(h = 0; h < 18; h++){
+        if(!cellEq(cur.scores[i][h], base.scores[i][h])) next["cell:" + i + ":" + h] = JSON.parse(JSON.stringify(cur.scores[i][h]));
+      }
+    }
   }
-  // 名前・ハンデ：自分だけが変えた分は自分の変更を残す
-  out.players = remote.players.map(function(rp, i){
-    var bp = base.players[i] || {}, lp = local.players[i] || {};
-    return {
-      name: (!cellEq(lp.name, bp.name) && cellEq(rp.name, bp.name)) ? lp.name : rp.name,
-      hdcp: (!cellEq(lp.hdcp, bp.hdcp) && cellEq(rp.hdcp, bp.hdcp)) ? lp.hdcp : rp.hdcp
-    };
+  ["date", "course", "method", "yen", "roundUnit", "roundMode", "currency", "carryover", "pars", "medalPts", "dpHidden"].forEach(function(k){
+    if(!cellEq(cur[k], base[k])) next[k] = JSON.parse(JSON.stringify(cur[k]));
   });
-  // スコア：セル単位でマージ
-  out.scores = remote.scores.map(function(rRow, i){
-    return rRow.map(function(rCell, h){
-      var bCell = base.scores[i] && base.scores[i][h];
-      var lCell = local.scores[i] && local.scores[i][h];
-      if(bCell === undefined || lCell === undefined) return rCell;
-      if(cellEq(lCell, bCell)) return rCell;   // 自分は触っていない → 相手
-      if(cellEq(rCell, bCell)) return lCell;   // 相手は触っていない → 自分
-      return lCell;                            // 両方変更 → 自分を優先
+  dirtyMap = next;
+}
+function hasDirty(){ return Object.keys(dirtyMap).length > 0; }
+function applyDirtyOnto(remote){
+  var out = JSON.parse(JSON.stringify(remote));
+  if(dirtyMap["structure"]){
+    out.players = JSON.parse(JSON.stringify(dirtyMap["structure"].players));
+    out.scores = JSON.parse(JSON.stringify(dirtyMap["structure"].scores));
+  } else {
+    Object.keys(dirtyMap).forEach(function(k){
+      var parts = k.split(":");
+      if(parts[0] === "cell"){
+        var pi = +parts[1], h = +parts[2];
+        if(out.scores[pi] && out.scores[pi][h] !== undefined) out.scores[pi][h] = JSON.parse(JSON.stringify(dirtyMap[k]));
+      } else if(parts[0] === "pname"){
+        if(out.players[+parts[1]]) out.players[+parts[1]].name = dirtyMap[k];
+      } else if(parts[0] === "phdcp"){
+        if(out.players[+parts[1]]) out.players[+parts[1]].hdcp = dirtyMap[k];
+      }
     });
+  }
+  ["date", "course", "method", "yen", "roundUnit", "roundMode", "currency", "carryover", "pars", "medalPts", "dpHidden"].forEach(function(k){
+    if(k in dirtyMap) out[k] = JSON.parse(JSON.stringify(dirtyMap[k]));
   });
-  // 日付・コース：自分だけが変えた場合は自分を残す
-  if(!cellEq(local.date, base.date) && cellEq(remote.date, base.date)) out.date = local.date;
-  if(!cellEq(local.course, base.course) && cellEq(remote.course, base.course)) out.course = local.course;
   return out;
 }
 
@@ -1516,6 +1639,7 @@ function setSyncStatus(txt, mode){
 }
 function syncDirtySoon(){
   if(!roomId || applyingRemote) return;
+  refreshDirty();
   setSyncStatus("未送信の変更があります…", "wait");
   if(dirtyTimer) clearTimeout(dirtyTimer);
   dirtyTimer = setTimeout(pushRoom, 900);
@@ -1523,26 +1647,67 @@ function syncDirtySoon(){
 function pushRoom(){
   if(!roomId) return;
   if(pushing){ pendingPush = true; return; }
+  refreshDirty();
   var snap = localPayload();
-  if(payloadSignature(snap) === lastSignature){ setSyncStatus("同期済み " + timeStr(), "live"); return; }
+  if(!hasDirty() && payloadSignature(snap) === lastSignature){ setSyncStatus("同期済み " + timeStr(), "live"); return; }
   pushing = true;
   setSyncStatus("送信中…", "wait");
-  storeGet(roomId).then(function(latest){
-    var toSend = snap;
-    if(latest && typeof latest.rev === "number" && latest.rev !== roomRev){
-      toSend = mergePayloads(basePayload, snap, latest);
-      roomRev = latest.rev;
-      applyPayload(toSend);
+  storeGet(roomId).then(function(raw){
+    var latest = sanitizePayload(raw);
+    if(!latest) throw new Error("bad remote");
+    var remoteVer = payloadVer(latest);
+    var toSend;
+    if(remoteVer !== roomRev){
+      // 他の端末が先に更新していた：リモートを土台に、自分の未送信分（dirty）だけを載せ直す
+      var merged = applyDirtyOnto(latest);
+      roomRev = remoteVer;
+      basePayload = JSON.parse(JSON.stringify(latest));
+      applyPayload(merged);
+      refreshDirty();
       toSend = localPayload();
+    } else {
+      toSend = snap;
     }
-    toSend.rev = roomRev + 1;
-    toSend.updatedAt = Date.now(); toSend.updatedBy = clientId;
+    toSend.ver = roomRev + 1; toSend.rev = toSend.ver;
+    toSend.writer = clientId; toSend.updatedBy = clientId; toSend.updatedAt = Date.now();
     return storePut(roomId, toSend).then(function(){
-      roomRev = toSend.rev;
-      basePayload = JSON.parse(JSON.stringify(toSend));
-      lastSignature = payloadSignature(toSend);
-      everConnected = true;
-      setSyncStatus("同期済み " + timeStr(), "live");
+      // 書き込み確認：読み直して、自分の版（ver/writer）がそのまま残っているか確かめる
+      return storeGet(roomId).then(function(rawBack){
+        var back = sanitizePayload(rawBack);
+        if(back && payloadVer(back) === toSend.ver && back.writer === clientId){
+          roomRev = toSend.ver;
+          basePayload = JSON.parse(JSON.stringify(toSend));
+          lastSignature = payloadSignature(toSend);
+          dirtyMap = {};
+          everConnected = true;
+          setSyncStatus("同期済み " + timeStr(), "live");
+        } else if(back){
+          // 直後に別の端末が上書きした：リモートを取り込み直し、自分の未送信分は保持して送り直す
+          roomRev = payloadVer(back);
+          basePayload = JSON.parse(JSON.stringify(back));
+          lastSignature = payloadSignature(back);
+          var merged2 = applyDirtyOnto(back);
+          applyPayload(merged2);
+          refreshDirty();
+          everConnected = true;
+          setSyncStatus("他の人の更新を取り込みました " + timeStr(), "wait");
+          toast("他の人の更新を取り込みました");
+          pendingPush = true;
+        } else {
+          roomRev = toSend.ver;
+          basePayload = JSON.parse(JSON.stringify(toSend));
+          lastSignature = payloadSignature(toSend);
+          dirtyMap = {};
+          setSyncStatus("同期済み " + timeStr(), "live");
+        }
+      }, function(){
+        // 読み直しに失敗した場合は次回のポーリングで照合する
+        roomRev = toSend.ver;
+        basePayload = JSON.parse(JSON.stringify(toSend));
+        lastSignature = payloadSignature(toSend);
+        dirtyMap = {};
+        setSyncStatus("同期済み " + timeStr(), "live");
+      });
     });
   }).catch(function(){
     setSyncStatus("オフライン：この端末で入力を続けられます（復帰後に自動で同期します）", "off");
@@ -1558,26 +1723,29 @@ function isEditingText(){
 }
 function pollRoom(){
   if(!roomId || pushing) return;
-  storeGet(roomId).then(function(latest){
-    if(!latest || typeof latest.rev !== "number") return;
-    if(latest.rev <= roomRev){
-      if(payloadSignature(localPayload()) === lastSignature) setSyncStatus("同期済み " + timeStr(), "live");
+  storeGet(roomId).then(function(raw){
+    var latest = sanitizePayload(raw);
+    if(!latest) return;
+    var rv = payloadVer(latest);
+    if(rv <= roomRev){
+      if(!hasDirty() && payloadSignature(localPayload()) === lastSignature) setSyncStatus("同期済み " + timeStr(), "live");
       return;
     }
     if(isEditingText()){ pendingRemote = latest; return; }
     pendingRemote = null;
-    var local = localPayload();
-    if(payloadSignature(local) !== lastSignature){
-      // 自分にも未送信の変更がある → マージして送り返す
-      var merged = mergePayloads(basePayload, local, latest);
-      roomRev = latest.rev;
+    refreshDirty();
+    if(hasDirty()){
+      // 自分の未送信分は保持したまま、相手の更新を取り込む
+      var merged = applyDirtyOnto(latest);
+      roomRev = rv;
       basePayload = JSON.parse(JSON.stringify(latest));
-      applyPayload(merged);
       lastSignature = payloadSignature(latest);
+      applyPayload(merged);
+      refreshDirty();
       toast("他の人の入力を取り込みました");
       pushRoom();
     } else {
-      roomRev = latest.rev;
+      roomRev = rv;
       basePayload = JSON.parse(JSON.stringify(latest));
       lastSignature = payloadSignature(latest);
       applyPayload(latest);
@@ -1633,8 +1801,11 @@ function setMyPi(v){
   if(myPi != null) toast("あなたは「" + (state.players[myPi].name || ("プレイヤー" + (myPi + 1))) + "」です");
 }
 function startRoom(id, payload){
+  var sp0 = sanitizePayload(payload);
+  if(sp0) payload = sp0;
   roomId = id;
-  roomRev = (payload && typeof payload.rev === "number") ? payload.rev : 1;
+  roomRev = payload ? (payloadVer(payload) || 1) : 1;
+  dirtyMap = {};
   basePayload = payload ? JSON.parse(JSON.stringify(payload)) : localPayload();
   lastSignature = payloadSignature(basePayload);
   everConnected = true;
@@ -1646,10 +1817,10 @@ function createRoom(){
   var btn = $("btnCreateRoom");
   btn.disabled = true; btn.textContent = "ルームを作成中…";
   setSyncStatus("ルームを作成中…", "wait");
-  var p = localPayload(); p.rev = 1; p.updatedAt = Date.now(); p.updatedBy = clientId;
+  var p = localPayload(); p.rev = 1; p.ver = 1; p.writer = clientId; p.updatedAt = Date.now(); p.updatedBy = clientId;
   storeCreate(p).then(function(id){
     startRoom(id, p);
-    toast("ルームを作成しました。このページのリンクとルームコードを全員に伝えてください");
+    toast("ルームを作成しました。「参加リンクを送る」ボタンから全員に送ってください");
   }).catch(function(){
     setSyncStatus("ルームを作成できませんでした（通信エラー）。単独モードで続行できます", "off");
     toast("ルームを作成できませんでした。通信環境を確認してください");
@@ -1671,7 +1842,7 @@ function joinRoom(code, silent){
   });
 }
 function leaveRoom(){
-  roomId = null; roomRev = 0; basePayload = null; lastSignature = ""; pendingRemote = null; everConnected = false;
+  roomId = null; roomRev = 0; basePayload = null; lastSignature = ""; pendingRemote = null; everConnected = false; dirtyMap = {};
   try { history.replaceState(null, "", "#"); } catch(e){}
   renderRoomUI();
   toast("ルームから抜けました（単独モード）。この端末のデータはそのまま残ります");
@@ -1731,8 +1902,20 @@ document.addEventListener("input", function(e){
   if(e.target && e.target.classList && (e.target.classList.contains("hcIn") || e.target.classList.contains("nmIn"))) syncDirtySoon();
 });
 
+/* 参加リンク（#r=コード付きURL）を共有する：OSの共有シート優先、なければコピー */
+function shareRoomLink(){
+  if(!roomId){ toast("先にルームを作ってください"); return; }
+  var url = location.href.split("#")[0] + "#r=" + roomId;
+  if(navigator.share){
+    navigator.share({title: "ゴルフコンペ（連動入力）", text: "このリンクを開くと、そのままルームに参加できます", url: url}).catch(function(){});
+  } else {
+    copyTextGeneric(url, "参加リンクをコピーしました");
+  }
+}
+
 /* ボタンの結線 */
 $("btnCreateRoom").addEventListener("click", createRoom);
+$("btnShareLink").addEventListener("click", shareRoomLink);
 $("btnJoinRoom").addEventListener("click", function(){ joinRoom($("inJoinCode").value, false); });
 $("inJoinCode").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); joinRoom(this.value, false); } });
 $("btnLeaveRoom").addEventListener("click", leaveRoom);

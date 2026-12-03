@@ -236,6 +236,10 @@ body{background:#fff}
 .sync-pill.live{background:var(--green);color:#fff}
 .sync-pill.wait{background:var(--gold-bg);color:var(--gold);border:1px solid var(--gold)}
 .sync-pill.off{background:#fbe7e7;color:var(--red);border:1px solid var(--red)}
+.settings-notice{display:none;background:var(--gold-bg);border:1.5px solid var(--gold);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-weight:700;font-size:14px}
+.settings-notice.show{display:flex;gap:8px;align-items:flex-start}
+.settings-notice span{flex:1}
+.settings-notice button{flex:none}
 .entry.mine{border:2px solid var(--green);box-shadow:0 0 0 3px var(--green-soft)}
 .me-badge{background:var(--green);color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800}
 .room-code-box{font-size:16px;background:var(--surface2);border:1.5px dashed var(--green);border-radius:10px;padding:10px 12px;text-align:center}
@@ -261,6 +265,8 @@ body{background:#fff}
 </nav>
 
 <div class="wrap">
+
+<div class="settings-notice" id="settingsNotice" role="alert"><span id="settingsNoticeText"></span><button class="btn small" id="settingsNoticeClose" type="button">閉じる</button></div>
 
 <!-- ============ SETUP ============ -->
 <section class="view on" id="view-setup">
@@ -305,7 +311,11 @@ body{background:#fff}
 <p class="hint" style="margin-bottom:0">⚠ ルームコード（リンク）を知っている人は誰でも内容を見たり編集したりできます。住所・電話番号などの個人情報は入力しないでください。同期には外部の無料ストレージを使っているため、長期間使わないルームのデータは消える場合があります。大事な結果は「順位・精算」タブの共有テキストで残してください。</p>
 </div>
 
-<p class="hint" id="lockNoteSetup" style="display:none;color:var(--red);font-weight:700">ラウンド開始後は設定を変更できません（スコアをすべてリセットすると変更できます）。</p>
+<p class="hint" id="lockNoteSetup" style="display:none;color:var(--red);font-weight:700">ラウンド開始後は設定がロックされています。変更する場合は下の「設定を変更する」ボタンから、確認のうえ変更してください（変更内容は全員に通知されます）。</p>
+<div class="btn-row" id="settingsFlowRowSetup" style="display:none;margin-top:0">
+<button class="btn small" id="btnUnlockSettings" type="button">設定を変更する（全員に通知されます）</button>
+<button class="btn primary small" id="btnApplySettings" type="button" style="display:none">設定の変更を確定する</button>
+</div>
 <h2 class="sec"><span class="no">1</span>ラウンド情報</h2>
 <div class="card">
 <div class="row">
@@ -344,6 +354,15 @@ body{background:#fff}
 <h2 class="sec"><span class="no">3</span>各ホールのパー</h2>
 <div class="card">
 <p class="hint" style="margin-top:0">数字をタップすると 3→4→5 と切り替わります。コースに合わせて変更してください。</p>
+<label class="fl" style="margin-top:0">コースプリセット（ウィンザーパーク）</label>
+<div class="row">
+<div><label class="fl" for="presetOut">前半（OUT）</label><select id="presetOut"><option value="">選択してください</option><option value="A">Aコース（ラグーン）</option><option value="B">Bコース（パーム）</option><option value="C">Cコース（ガーデン）</option></select></div>
+<div><label class="fl" for="presetIn">後半（IN）</label><select id="presetIn"><option value="">選択してください</option><option value="A">Aコース（ラグーン）</option><option value="B">Bコース（パーム）</option><option value="C">Cコース（ガーデン）</option></select></div>
+</div>
+<div class="btn-row">
+<button class="btn small" id="btnParPreset" type="button">プリセットを適用</button>
+</div>
+<p class="hint">前半・後半のコースを選んで「プリセットを適用」を押すと、18ホールのパーを一括で設定します。Dコース（レイクサイド）はホール別パーが未確認のため入っていません。</p>
 <div style="font-weight:800;font-size:13px;color:var(--ink2);margin-bottom:4px">OUT（1〜9番）</div>
 <div class="par-grid" id="parOut"></div>
 <div style="font-weight:800;font-size:13px;color:var(--ink2);margin:12px 0 4px">IN（10〜18番）</div>
@@ -426,7 +445,11 @@ body{background:#fff}
 
 <h2 class="sec"><span class="no">6</span>オリンピック精算</h2>
 <div class="card">
-<p class="hint" id="lockNoteResult" style="display:none;color:var(--red);font-weight:700;margin-top:0">ラウンド開始後は設定を変更できません（スコアをすべてリセットすると変更できます）。</p>
+<p class="hint" id="lockNoteResult" style="display:none;color:var(--red);font-weight:700;margin-top:0">ラウンド開始後は設定がロックされています。変更する場合は下の「設定を変更する」ボタンから、確認のうえ変更してください（変更内容は全員に通知されます）。</p>
+<div class="btn-row" id="settingsFlowRowResult" style="display:none;margin-top:0">
+<button class="btn small" id="btnUnlockSettings2" type="button">設定を変更する（全員に通知されます）</button>
+<button class="btn primary small" id="btnApplySettings2" type="button" style="display:none">設定の変更を確定する</button>
+</div>
 <div class="settings-grid">
 <div><label class="fl" style="margin-top:0">通貨</label>
 <div class="seg" id="segCurrency">
@@ -552,7 +575,8 @@ return state.scores[pi].some(function(c){ return c.s!=null||c.p!=null||c.m||c.np
 function roundStarted(){
 return state.scores.some(function(row){ return row.some(function(c){ return c.s!=null||c.p!=null||c.m||c.np||c.kh||c.sao; }); });
 }
-function settingsLocked(){ return roundStarted(); }
+var settingsUnlocked = false; // ラウンド開始後の設定変更フローで一時的に解除された状態（連動スクリプトが操作）
+function settingsLocked(){ return roundStarted() && !settingsUnlocked; }
 function refreshLockNotes(){
 var locked=settingsLocked();
 ["lockNoteSetup","lockNoteResult"].forEach(function(id){ var el=$(id); if(el) el.style.display = locked? "": "none"; });
@@ -793,7 +817,7 @@ gross:"ハンデなし、グロススコアだけで順位を決めます。"
 };
 $("segMethod").querySelectorAll("button").forEach(function(b){
 b.addEventListener("click", function(){
-if(settingsLocked()){ toast("ラウンド開始後は設定を変更できません"); return;}
+if(settingsLocked()){ toast("ラウンド開始後は設定がロックされています。「設定を変更する」ボタンから変更してください"); return;}
 state.method=b.dataset.m;
 $("segMethod").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x===b);});
 $("methodHint").textContent = METHOD_HINTS[state.method];
@@ -892,7 +916,7 @@ c.innerHTML='<div class="hl">'+(h+1)+'番</div>';
 var b=document.createElement("button"); b.textContent=state.pars[h]; b.type="button";
 if(settingsLocked()) b.disabled=true;
 b.addEventListener("click", function(){
-if(settingsLocked()){ toast("ラウンド開始後は設定を変更できません"); return;}
+if(settingsLocked()){ toast("ラウンド開始後は設定がロックされています。「設定を変更する」ボタンから変更してください"); return;}
 state.pars[h] = state.pars[h]>=5? 3: state.pars[h]+1;
 renderPars();
 });
@@ -904,7 +928,7 @@ build($("parOut"),0); build($("parIn"),9);
 $("parTotal").textContent = "OUT パー"+parHalf(0)+" ／ IN パー"+parHalf(9)+" ／ 合計 パー"+parTotal();
 refreshLockNotes();
 }
-$("btnParStd").addEventListener("click", function(){ if(settingsLocked()){ toast("ラウンド開始後は設定を変更できません"); return;} state.pars=STD_PAR.slice(); renderPars(); toast("標準のパー72に戻しました");});
+$("btnParStd").addEventListener("click", function(){ if(settingsLocked()){ toast("ラウンド開始後は設定がロックされています。「設定を変更する」ボタンから変更してください"); return;} state.pars=STD_PAR.slice(); renderPars(); toast("標準のパー72に戻しました");});
 
 $("btnStart").addEventListener("click", function(){
 var namesOk = state.players.every(function(p){ return (p.name||"").trim()!=="";});
@@ -1203,7 +1227,7 @@ var b=document.createElement("button"); b.type="button"; b.textContent=hh+1;
 if(state.dpHidden.indexOf(hh)>=0) b.className="on";
 if(settingsLocked()) b.disabled=true;
 b.addEventListener("click", function(){
-if(settingsLocked()){ toast("ラウンド開始後は設定を変更できません"); return;}
+if(settingsLocked()){ toast("ラウンド開始後は設定がロックされています。「設定を変更する」ボタンから変更してください"); return;}
 var i=state.dpHidden.indexOf(hh);
 if(i>=0) state.dpHidden.splice(i,1);
 else {
@@ -1222,7 +1246,7 @@ if(state.dpHidden.length!==12){ dw.style.display=""; dw.textContent="隠しホ�
 else dw.style.display="none";
 }
 }
-$("btnDpRandom").addEventListener("click", function(){ if(settingsLocked()){ toast("ラウンド開始後は設定を変更できません"); return;} randomHidden(); renderResult(); toast("隠しホールを選び直しました");});
+$("btnDpRandom").addEventListener("click", function(){ if(settingsLocked()){ toast("ラウンド開始後は設定がロックされています。「設定を変更する」ボタンから変更してください"); return;} randomHidden(); renderResult(); toast("隠しホールを選び直しました");});
 
 function syncRoundUnits(){
 var lists={
@@ -1325,7 +1349,7 @@ buildShareText();
 }
 $("segCarry").querySelectorAll("button").forEach(function(b){
 b.addEventListener("click", function(){
-if(settingsLocked()){ toast("ラウンド開始後は設定を変更できません"); return;}
+if(settingsLocked()){ toast("ラウンド開始後は設定がロックされています。「設定を変更する」ボタンから変更してください"); return;}
 state.carryover = b.dataset.c==="on";
 $("segCarry").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x===b);});
 renderResultSoft();
@@ -1333,7 +1357,7 @@ renderResultSoft();
 });
 $("segCurrency").querySelectorAll("button").forEach(function(b){
 b.addEventListener("click", function(){
-if(settingsLocked()){ toast("ラウンド開始後は設定を変更できません"); return;}
+if(settingsLocked()){ toast("ラウンド開始後は設定がロックされています。「設定を変更する」ボタンから変更してください"); return;}
 state.currency=b.dataset.cur;
 $("segCurrency").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x===b);});
 $("yenLabel").textContent="1点あたりの金額（"+curUnit()+"）";
@@ -1390,7 +1414,18 @@ renderPlayers(); renderPars(); renderBand();
    保存先: ExtendsClass JSON Storage（登録不要・匿名バケット）
    作成 POST /bin / 読込 GET /bin/<id> / 更新 PUT /bin/<id> を実測済み。
    レスポンス末尾に余分なHTMLが付くため、先頭のJSONを括弧対応で切り出して読む。 */
+/* FIX2_20261204: 送信セルの見守り（watch）と設定の版数管理（settingsVer）を追加。
+   - watch: 自分が送信したセルの値を一定時間手元に控え、後の読み込みで保存先に
+     残っているか照合する。消えていれば dirty として載せ直して再送する。
+   - settingsVer: 設定はスコアと独立した更新単位。版数の新しい方を採用し、
+     古い書き込みで設定が巻き戻らないようにする。 */
 var EC_BASE = "https://extendsclass.com/api/json-storage/bin";
+var SETTINGS_KEYS = ["date", "course", "method", "yen", "roundUnit", "roundMode", "currency", "carryover", "pars", "medalPts", "dpHidden"];
+var WATCH_CONFIRM_MS = 5000;   // 送信後、この時間が過ぎた後の読み込みで残存を確認できたら見守りを終える
+var WATCH_GIVEUP = 3;          // 同じセルへの載せ直しの上限（取り合いになったら諦めて相手を優先）
+var watchMap = {};             // 送信済みセルの見守り: キー → {value, at, tries}
+var settingsMeta = {ver: 0, by: "", at: 0, msg: ""}; // 現在のローカル設定の版数・変更者・時刻・内容メモ
+var pendingSettingsMsg = null; // 確定済みの設定変更の内容メモ（次の送信で settingsMsg に載せる）
 var roomId = null;          // 参加中ルームのコード（なければ単独モード）
 var roomRev = 0;            // 最後に知っているサーバー側リビジョン
 var basePayload = null;     // 最後に同期した内容（競合マージの基準）
@@ -1448,6 +1483,7 @@ function localPayload(){
   syncDiamondPts();
   return {
     v: 1, rev: roomRev, ver: roomRev, writer: clientId,
+    settingsVer: settingsMeta.ver, settingsBy: settingsMeta.by, settingsAt: settingsMeta.at, settingsMsg: settingsMeta.msg,
     date: state.date, course: state.course, method: state.method,
     players: JSON.parse(JSON.stringify(state.players)),
     pars: state.pars.slice(),
@@ -1492,6 +1528,10 @@ function sanitizePayload(p){
   var out = {v: 1}, i, h;
   out.ver = payloadVer(p); out.rev = out.ver;
   out.writer = (typeof p.writer === "string") ? p.writer.slice(0, 64) : ((typeof p.updatedBy === "string") ? p.updatedBy.slice(0, 64) : "");
+  out.settingsVer = Math.floor(numInRange(p.settingsVer, 0, 0, 1000000000));
+  out.settingsBy = String(p.settingsBy == null ? "" : p.settingsBy).slice(0, 40);
+  out.settingsAt = Math.floor(numInRange(p.settingsAt, 0, 0, 4102444800000));
+  out.settingsMsg = String(p.settingsMsg == null ? "" : p.settingsMsg).slice(0, 200);
   out.date = (typeof p.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(p.date)) ? p.date : "";
   out.course = String(p.course == null ? "" : p.course).slice(0, 80);
   out.method = (p.method === "hdcp" || p.method === "dp" || p.method === "gross") ? p.method : "hdcp";
@@ -1545,6 +1585,7 @@ function sanitizePayload(p){
 function applyPayload(p){
   var sp = sanitizePayload(p);
   if(!sp) return;
+  settingsMeta = {ver: sp.settingsVer, by: sp.settingsBy, at: sp.settingsAt, msg: sp.settingsMsg};
   applyingRemote = true;
   try {
     state.date = sp.date; state.course = sp.course;
@@ -1597,38 +1638,210 @@ function refreshDirty(){
       }
     }
   }
-  ["date", "course", "method", "yen", "roundUnit", "roundMode", "currency", "carryover", "pars", "medalPts", "dpHidden"].forEach(function(k){
+  SETTINGS_KEYS.forEach(function(k){
     if(!cellEq(cur[k], base[k])) next[k] = JSON.parse(JSON.stringify(cur[k]));
   });
   dirtyMap = next;
 }
 function hasDirty(){ return Object.keys(dirtyMap).length > 0; }
-function applyDirtyOnto(remote){
+function hasSettingsDirty(){
+  return SETTINGS_KEYS.some(function(k){ return k in dirtyMap; });
+}
+function getUnit(p, k){
+  var parts = k.split(":");
+  if(parts[0] === "cell") return (p.scores[+parts[1]] || [])[+parts[2]];
+  if(parts[0] === "pname") return (p.players[+parts[1]] || {}).name;
+  if(parts[0] === "phdcp") return (p.players[+parts[1]] || {}).hdcp;
+  return undefined;
+}
+function setUnit(out, k, v){
+  var parts = k.split(":");
+  if(parts[0] === "cell"){
+    if(out.scores[+parts[1]] && out.scores[+parts[1]][+parts[2]] !== undefined) out.scores[+parts[1]][+parts[2]] = JSON.parse(JSON.stringify(v));
+  } else if(parts[0] === "pname"){
+    if(out.players[+parts[1]]) out.players[+parts[1]].name = v;
+  } else if(parts[0] === "phdcp"){
+    if(out.players[+parts[1]]) out.players[+parts[1]].hdcp = v;
+  }
+}
+function applyDirtyOnto(remote, includeSettings){
   var out = JSON.parse(JSON.stringify(remote));
   if(dirtyMap["structure"]){
     out.players = JSON.parse(JSON.stringify(dirtyMap["structure"].players));
     out.scores = JSON.parse(JSON.stringify(dirtyMap["structure"].scores));
   } else {
     Object.keys(dirtyMap).forEach(function(k){
-      var parts = k.split(":");
-      if(parts[0] === "cell"){
-        var pi = +parts[1], h = +parts[2];
-        if(out.scores[pi] && out.scores[pi][h] !== undefined) out.scores[pi][h] = JSON.parse(JSON.stringify(dirtyMap[k]));
-      } else if(parts[0] === "pname"){
-        if(out.players[+parts[1]]) out.players[+parts[1]].name = dirtyMap[k];
-      } else if(parts[0] === "phdcp"){
-        if(out.players[+parts[1]]) out.players[+parts[1]].hdcp = dirtyMap[k];
-      }
+      if(k.indexOf("cell:") === 0 || k.indexOf("pname:") === 0 || k.indexOf("phdcp:") === 0) setUnit(out, k, dirtyMap[k]);
     });
   }
-  ["date", "course", "method", "yen", "roundUnit", "roundMode", "currency", "carryover", "pars", "medalPts", "dpHidden"].forEach(function(k){
-    if(k in dirtyMap) out[k] = JSON.parse(JSON.stringify(dirtyMap[k]));
-  });
+  if(includeSettings !== false){
+    SETTINGS_KEYS.forEach(function(k){
+      if(k in dirtyMap) out[k] = JSON.parse(JSON.stringify(dirtyMap[k]));
+    });
+  }
   return out;
 }
 
+/* ---------- 送信セルの見守り（watch） ----------
+   自分が送信したセルの値を控えておき、後の読み込みのたびに保存先に
+   残っているか照合する。消えていたら dirty として載せ直し、再送する。
+   これにより「読み直し確認の直後に他端末が上書き」しても黙って消えない。 */
+function isWatchKey(k){ return k.indexOf("cell:") === 0 || k.indexOf("pname:") === 0 || k.indexOf("phdcp:") === 0; }
+function armWatchFrom(map){
+  Object.keys(map || {}).forEach(function(k){
+    if(!isWatchKey(k)) return;
+    var prev = watchMap[k];
+    watchMap[k] = {value: JSON.parse(JSON.stringify(map[k])), at: Date.now(), tries: prev ? prev.tries : 0};
+  });
+}
+function checkWatch(remote){
+  // 戻り値: 保存先から消えていたキー（載せ直しが必要なもの）
+  var lost = [], now = Date.now();
+  Object.keys(watchMap).forEach(function(k){
+    var w = watchMap[k];
+    if(cellEq(getUnit(remote, k), w.value)){
+      if(now - w.at >= WATCH_CONFIRM_MS) delete watchMap[k]; // 後の読み込みで残存を確認できた
+    } else if(w.tries < WATCH_GIVEUP){
+      lost.push(k);
+    } else {
+      delete watchMap[k]; // 取り合いが続く場合は相手を優先し、これ以上は載せ直さない
+    }
+  });
+  return lost;
+}
+function applyWatchLostOnto(remote, lostKeys){
+  var out = JSON.parse(JSON.stringify(remote));
+  (lostKeys || []).forEach(function(k){
+    if(watchMap[k]) setUnit(out, k, watchMap[k].value);
+  });
+  return out;
+}
+function hasWatch(){ return Object.keys(watchMap).length > 0; }
+
+/* ---------- 設定の版数管理 ---------- */
+function settingsSig(p){
+  if(!p) return "";
+  var o = {};
+  SETTINGS_KEYS.forEach(function(k){ o[k] = p[k]; });
+  return JSON.stringify(o);
+}
+function settingsMetaOf(p){
+  return {ver: p.settingsVer || 0, by: p.settingsBy || "", at: p.settingsAt || 0, msg: p.settingsMsg || ""};
+}
+function applySettingsOnto(out, src){
+  SETTINGS_KEYS.forEach(function(k){ out[k] = JSON.parse(JSON.stringify(src[k])); });
+  var m = settingsMetaOf(src);
+  out.settingsVer = m.ver; out.settingsBy = m.by; out.settingsAt = m.at; out.settingsMsg = m.msg;
+  return out;
+}
+function myDisplayName(){
+  if(myPi != null && state.players[myPi] && state.players[myPi].name) return String(state.players[myPi].name).slice(0, 40);
+  return "端末" + clientId;
+}
+var SETTING_LABELS = {date: "日付", course: "コース名", method: "順位の決め方", yen: "1点の金額", roundUnit: "端数単位", roundMode: "端数の丸め方", currency: "通貨", carryover: "キャリーオーバー", pars: "パー", medalPts: "メダル点数", dpHidden: "隠しホール"};
+function settingValueText(k, p){
+  var v = p[k];
+  if(k === "yen") return v + (p.currency === "THB" ? "バーツ" : "円");
+  if(k === "roundUnit") return v + (p.currency === "THB" ? "バーツ" : "円") + "単位";
+  if(k === "roundMode") return v === "floor" ? "切り捨て" : (v === "ceil" ? "切り上げ" : "四捨五入");
+  if(k === "currency") return v === "THB" ? "バーツ" : "円";
+  if(k === "method") return v === "dp" ? "ダブルペリア" : (v === "gross" ? "グロス" : "持ちハンデ");
+  if(k === "carryover") return v ? "あり" : "なし";
+  if(k === "pars") return "合計" + v.reduce(function(a, b){ return a + b; }, 0);
+  if(k === "dpHidden") return v.length + "ホール";
+  if(k === "medalPts"){
+    var parts = [];
+    POINT_ITEMS.forEach(function(m){ if(v[m.key] !== undefined) parts.push(m.name + v[m.key] + "点"); });
+    return parts.join("・");
+  }
+  return String(v);
+}
+function diffSettingsSummary(baseP, newP){
+  var parts = [];
+  SETTINGS_KEYS.forEach(function(k){
+    if(!cellEq(baseP[k], newP[k])) parts.push(SETTING_LABELS[k] + "：" + settingValueText(k, newP));
+  });
+  var s = parts.join("、");
+  return s.length > 180 ? s.slice(0, 180) + "…" : s;
+}
+function showSettingsNotice(text){
+  var bar = $("settingsNotice"), tx = $("settingsNoticeText");
+  if(bar && tx){ tx.textContent = text; bar.classList.add("show"); }
+  toast(text);
+}
+
 /* ---------- 同期エンジン ---------- */
+var lastNotifiedSettingsVer = 0; // 設定変更の通知を済ませた最大の settingsVer
 function timeStr(){ var d = new Date(); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + ":" + ("0" + d.getSeconds()).slice(-2); }
+function cleanSyncStatus(){
+  // 「同期済み」は保存サーバーで確定したときだけ。見守り中の送信がある間は区別して表示する
+  if(hasWatch()) setSyncStatus("送信を確認しました（見守り中） " + timeStr(), "wait");
+  else setSyncStatus("同期済み " + timeStr(), "live");
+}
+/* リモートの内容をローカルへ取り込む共通処理。
+   - 設定は版数で解決する（新しい方を採用／巻き戻しは復旧／競合は通知する）
+   - watch で消えていた自分のセルは載せ直す
+   - 自分の未送信分（dirty）は、相手の新しい設定がある場合の設定分を除き保持する */
+function incorporateRemote(latest){
+  var rep = {needsPush: false, hadDirty: hasDirty(), lostRecovered: [], settingsDropped: false, settingsRestored: false};
+  var rv = payloadVer(latest);
+  var oldBase = basePayload;
+  var baseVer = oldBase ? (oldBase.settingsVer || 0) : 0;
+  // 復旧済みの設定がローカルにある場合はそちらが自分の正（basePayload より新しいことがある）
+  var mySettingsRef = (settingsMeta.ver > baseVer) ? localPayload() : oldBase;
+  if(mySettingsRef && (mySettingsRef.settingsVer || 0) > baseVer) baseVer = mySettingsRef.settingsVer || 0;
+  var latestSettingsVer = latest.settingsVer || 0;
+  var settingsSource = "same";
+  if(latestSettingsVer > baseVer){
+    settingsSource = "theirs";
+    if(latest.settingsBy !== clientId && latest.settingsVer > lastNotifiedSettingsVer && settingsSig(latest) !== (oldBase ? settingsSig(oldBase) : "")){
+      showSettingsNotice("設定が変更されました（変更者：" + (latest.settingsBy || "不明") + "）：" + (latest.settingsMsg || "設定が更新されました"));
+    }
+    if(latest.settingsVer > lastNotifiedSettingsVer) lastNotifiedSettingsVer = latest.settingsVer;
+    if(hasSettingsDirty()){
+      rep.settingsDropped = true;
+      showSettingsNotice("設定の競合：他の人の設定変更が優先され、あなたの設定変更は反映されませんでした");
+    }
+  } else if(latestSettingsVer < baseVer){
+    settingsSource = "restore";
+    rep.settingsRestored = true;
+    if(mySettingsRef && settingsSig(latest) !== settingsSig(mySettingsRef)) showSettingsNotice("設定の巻き戻しを検出したため、正しい設定を復旧しました");
+  } else if(settingsSig(latest) !== (oldBase ? settingsSig(oldBase) : "")){
+    if((latest.settingsAt || 0) > (oldBase ? (oldBase.settingsAt || 0) : 0)){
+      settingsSource = "theirs";
+      if(latest.settingsBy !== clientId && latest.settingsVer >= lastNotifiedSettingsVer){
+        showSettingsNotice("設定が変更されました（変更者：" + (latest.settingsBy || "不明") + "）：" + (latest.settingsMsg || "設定が更新されました"));
+        lastNotifiedSettingsVer = latest.settingsVer;
+      }
+      if(hasSettingsDirty()){ rep.settingsDropped = true; showSettingsNotice("設定の競合：他の人の設定変更が優先され、あなたの設定変更は反映されませんでした"); }
+    } else {
+      settingsSource = "restore";
+      rep.settingsRestored = true;
+      showSettingsNotice("設定の巻き戻しを検出したため、正しい設定を復旧しました");
+    }
+  }
+  var lost = checkWatch(latest);
+  refreshDirty();
+  var merged = applyDirtyOnto(latest, false);
+  if(settingsSource === "restore" && mySettingsRef) applySettingsOnto(merged, mySettingsRef);
+  if(settingsSource !== "theirs"){
+    SETTINGS_KEYS.forEach(function(k){ if(k in dirtyMap) merged[k] = JSON.parse(JSON.stringify(dirtyMap[k])); });
+  }
+  lost.forEach(function(k){
+    if(!(k in dirtyMap) && watchMap[k]) setUnit(merged, k, watchMap[k].value);
+  });
+  rep.lostRecovered = lost;
+  // basePayload は保存先の実物（latest）を基準にする。復旧した設定はローカル側に
+  // 未送信分（dirty）として残り、次の送信で保存先へ送り返される。
+  var newBase = JSON.parse(JSON.stringify(latest));
+  roomRev = rv;
+  basePayload = newBase;
+  lastSignature = payloadSignature(newBase);
+  applyPayload(merged);
+  refreshDirty();
+  if(hasDirty() || lost.length || settingsSource === "restore") rep.needsPush = true;
+  return rep;
+}
 function setSyncStatus(txt, mode){
   document.querySelectorAll(".sync-status-text").forEach(function(el){ el.textContent = txt; });
   var pill = $("syncPill");
@@ -1646,10 +1859,12 @@ function syncDirtySoon(){
 }
 function pushRoom(){
   if(!roomId) return;
+  if(settingsUnlocked) return; // 設定の編集中は送信しない（「設定の変更を確定する」でまとめて送る）
   if(pushing){ pendingPush = true; return; }
   refreshDirty();
   var snap = localPayload();
-  if(!hasDirty() && payloadSignature(snap) === lastSignature){ setSyncStatus("同期済み " + timeStr(), "live"); return; }
+  if(!hasDirty() && payloadSignature(snap) === lastSignature){ cleanSyncStatus(); return; }
+  var sentUnits = JSON.parse(JSON.stringify(dirtyMap));
   pushing = true;
   setSyncStatus("送信中…", "wait");
   storeGet(roomId).then(function(raw){
@@ -1657,19 +1872,41 @@ function pushRoom(){
     if(!latest) throw new Error("bad remote");
     var remoteVer = payloadVer(latest);
     var toSend;
-    if(remoteVer !== roomRev){
-      // 他の端末が先に更新していた：リモートを土台に、自分の未送信分（dirty）だけを載せ直す
-      var merged = applyDirtyOnto(latest);
-      roomRev = remoteVer;
-      basePayload = JSON.parse(JSON.stringify(latest));
-      applyPayload(merged);
-      refreshDirty();
-      toSend = localPayload();
-    } else {
+    if(remoteVer === roomRev && payloadSignature(latest) === lastSignature){
+      // 保存先は既知の内容のまま：ローカル状態をそのまま送る
       toSend = snap;
+      if(hasSettingsDirty()){
+        toSend.settingsVer = (basePayload ? (basePayload.settingsVer || 0) : 0) + 1;
+        toSend.settingsBy = myDisplayName();
+        toSend.settingsAt = Date.now();
+        toSend.settingsMsg = pendingSettingsMsg || diffSettingsSummary(basePayload || toSend, toSend);
+      }
+      pendingSettingsMsg = null;
+    } else {
+      // 保存先が進んでいる／書き換わっている：取り込んでから自分の分を載せ直す
+      incorporateRemote(latest);
+      toSend = localPayload();
+      if(hasSettingsDirty()){
+        toSend.settingsVer = Math.max(basePayload ? (basePayload.settingsVer || 0) : 0, latest.settingsVer || 0) + 1;
+        toSend.settingsBy = myDisplayName();
+        toSend.settingsAt = Date.now();
+        toSend.settingsMsg = pendingSettingsMsg || diffSettingsSummary(latest, toSend);
+      } else {
+        var m = settingsMetaOf(basePayload || latest);
+        toSend.settingsVer = m.ver; toSend.settingsBy = m.by; toSend.settingsAt = m.at; toSend.settingsMsg = m.msg;
+      }
+      pendingSettingsMsg = null;
+      sentUnits = JSON.parse(JSON.stringify(dirtyMap));
+      if(!hasDirty() && payloadSignature(toSend) === lastSignature){
+        // 取り込みだけで自分の状態と保存先が一致した：送るものはない
+        everConnected = true;
+        cleanSyncStatus();
+        return;
+      }
     }
     toSend.ver = roomRev + 1; toSend.rev = toSend.ver;
     toSend.writer = clientId; toSend.updatedBy = clientId; toSend.updatedAt = Date.now();
+    armWatchFrom(sentUnits);
     return storePut(roomId, toSend).then(function(){
       // 書き込み確認：読み直して、自分の版（ver/writer）がそのまま残っているか確かめる
       return storeGet(roomId).then(function(rawBack){
@@ -1678,35 +1915,35 @@ function pushRoom(){
           roomRev = toSend.ver;
           basePayload = JSON.parse(JSON.stringify(toSend));
           lastSignature = payloadSignature(toSend);
+          settingsMeta = settingsMetaOf(toSend);
           dirtyMap = {};
           everConnected = true;
-          setSyncStatus("同期済み " + timeStr(), "live");
+          cleanSyncStatus();
         } else if(back){
-          // 直後に別の端末が上書きした：リモートを取り込み直し、自分の未送信分は保持して送り直す
-          roomRev = payloadVer(back);
-          basePayload = JSON.parse(JSON.stringify(back));
-          lastSignature = payloadSignature(back);
-          var merged2 = applyDirtyOnto(back);
-          applyPayload(merged2);
-          refreshDirty();
+          // 直後に別の端末が上書きした：取り込み直し、自分の未送信分と見守り分は保持して送り直す
+          incorporateRemote(back);
           everConnected = true;
           setSyncStatus("他の人の更新を取り込みました " + timeStr(), "wait");
           toast("他の人の更新を取り込みました");
           pendingPush = true;
         } else {
+          // 読み直し結果が解釈できない：確定とは言わず、次回の読み込みで照合する（watch が見守る）
           roomRev = toSend.ver;
           basePayload = JSON.parse(JSON.stringify(toSend));
           lastSignature = payloadSignature(toSend);
+          settingsMeta = settingsMetaOf(toSend);
           dirtyMap = {};
-          setSyncStatus("同期済み " + timeStr(), "live");
+          everConnected = true;
+          setSyncStatus("確認待ち（次回の読み込みで照合します） " + timeStr(), "wait");
         }
       }, function(){
-        // 読み直しに失敗した場合は次回のポーリングで照合する
+        // 読み直しに失敗した場合も確定とは言わない（watch が次回ポーリングで照合する）
         roomRev = toSend.ver;
         basePayload = JSON.parse(JSON.stringify(toSend));
         lastSignature = payloadSignature(toSend);
+        settingsMeta = settingsMetaOf(toSend);
         dirtyMap = {};
-        setSyncStatus("同期済み " + timeStr(), "live");
+        setSyncStatus("確認待ち（次回の読み込みで照合します） " + timeStr(), "wait");
       });
     });
   }).catch(function(){
@@ -1727,30 +1964,31 @@ function pollRoom(){
     var latest = sanitizePayload(raw);
     if(!latest) return;
     var rv = payloadVer(latest);
-    if(rv <= roomRev){
-      if(!hasDirty() && payloadSignature(localPayload()) === lastSignature) setSyncStatus("同期済み " + timeStr(), "live");
+    // 版数が同じでも中身が変わっている（同時書き込みの上書き）ことがあるため、
+    // 署名と見守り照合でも判定する
+    var lost = checkWatch(latest);
+    var settingsEvent = (latest.settingsVer || 0) !== (basePayload ? (basePayload.settingsVer || 0) : 0)
+      || settingsSig(latest) !== (basePayload ? settingsSig(basePayload) : "")
+      || (settingsMeta.ver || 0) > (latest.settingsVer || 0);
+    if(rv <= roomRev && payloadSignature(latest) === lastSignature && !lost.length && !settingsEvent){
+      cleanSyncStatus();
       return;
     }
-    if(isEditingText()){ pendingRemote = latest; return; }
+    if(isEditingText()){
+      pendingRemote = latest;
+      if(lost.length) setSyncStatus("競合を検出しました（入力が終わったら取り込みます）", "wait");
+      return;
+    }
     pendingRemote = null;
-    refreshDirty();
-    if(hasDirty()){
-      // 自分の未送信分は保持したまま、相手の更新を取り込む
-      var merged = applyDirtyOnto(latest);
-      roomRev = rv;
-      basePayload = JSON.parse(JSON.stringify(latest));
-      lastSignature = payloadSignature(latest);
-      applyPayload(merged);
-      refreshDirty();
-      toast("他の人の入力を取り込みました");
+    var rep = incorporateRemote(latest);
+    everConnected = true;
+    if(rep.needsPush){
+      setSyncStatus(rep.lostRecovered.length ? "競合を検出：自分の入力を載せ直しています…" : "他の人の更新を取り込みました " + timeStr(), "wait");
+      if(rep.hadDirty && !rep.lostRecovered.length) toast("他の人の入力を取り込みました");
+      if(rep.lostRecovered.length) toast("競合を検出：消えていた自分の入力を載せ直しました");
       pushRoom();
     } else {
-      roomRev = rv;
-      basePayload = JSON.parse(JSON.stringify(latest));
-      lastSignature = payloadSignature(latest);
-      applyPayload(latest);
-      everConnected = true;
-      setSyncStatus("同期済み " + timeStr(), "live");
+      cleanSyncStatus();
       toast("他の人の入力が反映されました");
     }
   }).catch(function(){
@@ -1806,6 +2044,11 @@ function startRoom(id, payload){
   roomId = id;
   roomRev = payload ? (payloadVer(payload) || 1) : 1;
   dirtyMap = {};
+  watchMap = {};
+  pendingSettingsMsg = null;
+  settingsUnlocked = false;
+  lastNotifiedSettingsVer = payload ? (payload.settingsVer || 0) : 0;
+  if(payload) settingsMeta = settingsMetaOf(payload);
   basePayload = payload ? JSON.parse(JSON.stringify(payload)) : localPayload();
   lastSignature = payloadSignature(basePayload);
   everConnected = true;
@@ -1843,6 +2086,7 @@ function joinRoom(code, silent){
 }
 function leaveRoom(){
   roomId = null; roomRev = 0; basePayload = null; lastSignature = ""; pendingRemote = null; everConnected = false; dirtyMap = {};
+  watchMap = {}; pendingSettingsMsg = null; settingsUnlocked = false;
   try { history.replaceState(null, "", "#"); } catch(e){}
   renderRoomUI();
   toast("ルームから抜けました（単独モード）。この端末のデータはそのまま残ります");
@@ -1913,13 +2157,88 @@ function shareRoomLink(){
   }
 }
 
+/* ---------- ラウンド開始後の設定変更フロー ----------
+   通常はロック（誤操作防止）。「設定を変更する」→確認→一時解除→
+   「設定の変更を確定する」で版数を上げて送信し、全端末に通知される。 */
+function refreshSettingsButtons(){
+  if(!roundStarted() && settingsUnlocked) settingsUnlocked = false;
+  var showUnlock = roundStarted() && !settingsUnlocked;
+  var showApply = settingsUnlocked;
+  [["settingsFlowRowSetup", "btnUnlockSettings", "btnApplySettings"],
+   ["settingsFlowRowResult", "btnUnlockSettings2", "btnApplySettings2"]].forEach(function(ids){
+    var row = $(ids[0]), un = $(ids[1]), ap = $(ids[2]);
+    if(row) row.style.display = (showUnlock || showApply) ? "" : "none";
+    if(un) un.style.display = showUnlock ? "" : "none";
+    if(ap) ap.style.display = showApply ? "" : "none";
+  });
+}
+function unlockSettingsFlow(){
+  if(!roundStarted() || settingsUnlocked) return;
+  askConfirm("ラウンドが始まっています。設定を変更すると、変更内容が全員に通知されます。よろしいですか？", "変更する", function(){
+    settingsUnlocked = true;
+    refreshLockNotes();
+    refreshSettingsButtons();
+    toast("設定を変更できます。終わったら「設定の変更を確定する」を押してください");
+  });
+}
+function finalizeSettingsChange(){
+  if(!settingsUnlocked) return;
+  refreshDirty();
+  pendingSettingsMsg = hasSettingsDirty() && basePayload ? diffSettingsSummary(basePayload, localPayload()) : null;
+  settingsUnlocked = false;
+  refreshLockNotes();
+  refreshSettingsButtons();
+  if(roomId){
+    pushRoom();
+    toast("設定の変更を送信しました（全員に通知されます）");
+  } else {
+    toast("設定を変更しました");
+  }
+}
+setInterval(refreshSettingsButtons, 1000);
+
+/* ---------- コースプリセット（ウィンザーパーク） ---------- */
+var WINDSOR_NINES = {
+  A: {name: "Aコース（ラグーン）", pars: [4,4,4,5,3,5,3,4,4]},
+  B: {name: "Bコース（パーム）", pars: [4,4,3,5,3,4,5,4,4]},
+  C: {name: "Cコース（ガーデン）", pars: [4,4,3,4,5,4,4,3,5]}
+};
+function applyParPreset(){
+  var outSel = $("presetOut"), inSel = $("presetIn");
+  var o = outSel ? outSel.value : "", i = inSel ? inSel.value : "";
+  if(!o || !i){ toast("前半と後半のコースを選んでください"); return; }
+  var newPars = WINDSOR_NINES[o].pars.concat(WINDSOR_NINES[i].pars);
+  function doApply(){
+    state.pars = newPars.slice();
+    if(!state.course) state.course = "ウィンザーパーク " + o + "-" + i;
+    renderPars(); renderBand();
+    toast("ウィンザーパーク " + o + "-" + i + " のパーを設定しました（合計72）");
+  }
+  if(settingsLocked()){
+    // ラウンド開始後：設定変更として、確認と全員通知を通す
+    askConfirm("ラウンドが始まっています。プリセットでパーを変更すると全員に通知されます。適用しますか？", "適用する", function(){
+      settingsUnlocked = true;
+      doApply();
+      finalizeSettingsChange();
+    });
+  } else {
+    doApply();
+  }
+}
+
 /* ボタンの結線 */
 $("btnCreateRoom").addEventListener("click", createRoom);
+$("btnUnlockSettings").addEventListener("click", unlockSettingsFlow);
+$("btnUnlockSettings2").addEventListener("click", unlockSettingsFlow);
+$("btnApplySettings").addEventListener("click", finalizeSettingsChange);
+$("btnApplySettings2").addEventListener("click", finalizeSettingsChange);
+$("btnParPreset").addEventListener("click", applyParPreset);
+$("settingsNoticeClose").addEventListener("click", function(){ $("settingsNotice").classList.remove("show"); });
 $("btnShareLink").addEventListener("click", shareRoomLink);
 $("btnJoinRoom").addEventListener("click", function(){ joinRoom($("inJoinCode").value, false); });
 $("inJoinCode").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); joinRoom(this.value, false); } });
 $("btnLeaveRoom").addEventListener("click", leaveRoom);
-$("btnSyncNow").addEventListener("click", function(){ pollRoom(); pushRoom(); toast("同期しました"); });
+$("btnSyncNow").addEventListener("click", function(){ pollRoom(); pushRoom(); toast("最新の状態を確認しています"); });
 $("btnCopyCode").addEventListener("click", function(){ copyTextGeneric(roomId, "ルームコードをコピーしました"); });
 $("myPiSelect").addEventListener("change", function(){ setMyPi(this.value); });
 $("myPiSelect2").addEventListener("change", function(){ setMyPi(this.value); });

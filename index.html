@@ -51,6 +51,21 @@ nav.tabs button{flex:1 1 0;border:0;background:none;padding:12px 4px;font-size:1
 color:var(--ink2);border-bottom:3px solid transparent;min-height:48px;white-space:nowrap}
 @media (max-width:480px){ nav.tabs button{font-size:12.5px;padding:12px 2px} }
 nav.tabs button.on{color:var(--green);border-bottom-color:var(--green)}
+nav.tabs button.gated{opacity:.42}
+/* 表彰式モード（FIX6追加要件）: 段階発表の大きな表示と演出 */
+.ceremony-head{font-size:26px;font-weight:900;text-align:center;margin:2px 0 10px}
+.ceremony-wait{font-size:24px;font-weight:900;text-align:center;padding:22px 0 10px}
+.ceremony-stage{border:1px solid var(--line);border-radius:14px;padding:16px 12px;margin:10px 0;text-align:center;background:var(--surface)}
+.ceremony-label{font-size:15px;font-weight:800;color:var(--ink2);margin-bottom:6px}
+.ceremony-big{font-size:30px;font-weight:900;line-height:1.35}
+.ceremony-sub{font-size:16px;margin-top:4px}
+.ceremony-new{animation:ceremonyIn .8s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes ceremonyIn{0%{opacity:0;transform:scale(.5)}100%{opacity:1;transform:scale(1)}}
+.ceremony-gold{background:linear-gradient(135deg,#fff7d6,#ffe98a);border-color:#d9a83c}
+.ceremony-silver{background:linear-gradient(135deg,#ffffff,#e3e8ec);border-color:#aebac2}
+.ceremony-bronze{background:linear-gradient(135deg,#fdeedd,#f3c79b);border-color:#cd7f32}
+.confetti-piece{position:fixed;top:-4vh;width:9px;height:15px;z-index:999;pointer-events:none;border-radius:2px;animation-name:confettiFall;animation-timing-function:linear;animation-fill-mode:forwards}
+@keyframes confettiFall{to{transform:translateY(112vh) rotate(680deg)}}
 @media (prefers-color-scheme: dark){nav.tabs button.on{color:#7cc793}}
 
 section.view{display:none;padding-top:16px}
@@ -313,7 +328,11 @@ body{background:#fff}
 <div class="btn-row">
 <button class="btn small" id="btnCopyCode">コードをコピー</button>
 </div>
-<p class="hint">参加の手順：①上の「参加リンクを送る」ボタンで全員にリンクを送る　②リンクを開いた人は自動でこのルームに入ります（コード入力は不要です）。リンクが開けない場合だけ、ルームコードを伝えて「参加コード」欄に入力してもらってください。</p>
+<div id="roomQrBox" style="display:none;text-align:center;margin:10px 0 2px">
+<div id="roomQrImg" style="display:inline-block;background:#fff;padding:10px;border-radius:10px;line-height:0"></div>
+<p class="hint" style="margin:6px 0 0">このQRコードをスマホのカメラで読み取ると、そのままこのルームに入れます</p>
+</div>
+<p class="hint">参加の手順：①上の「参加リンクを送る」ボタンで全員にリンクを送る（その場にいる人にはQRコードを見せても参加できます）　②リンクを開いた人は自動でこのルームに入ります（コード入力は不要です）。リンクが開けない場合だけ、ルームコードを伝えて「参加コード」欄に入力してもらってください。</p>
 <label class="fl">あなたは誰ですか？（自分の名前を選んでください）</label>
 <select id="myPiSelect"></select>
 <p class="hint">自分の名前を選ぶと、スコア入力の画面が「自分のスコアだけを大きく入力する画面」になります。全員の入力は「全員表示に戻す」ボタンや各タブでいつでも見られ、他の人の分を入力・修正することもできます（スコアキーパー役）。名前は上のプレイヤー設定で変更できます。</p>
@@ -324,6 +343,12 @@ body{background:#fff}
 </div>
 </div>
 <p class="hint" style="margin-bottom:0">⚠ ルームコード（リンク）を知っている人は誰でも内容を見たり編集したりできます。住所・電話番号などの個人情報は入力しないでください。同期には公開のメッセージ中継サービス（MQTTブローカー）を使っているため、長期間使わないルームのデータは残らない場合があります。大事な結果は「順位・精算」タブの共有テキストで残してください。</p>
+</div>
+
+<div class="card">
+<label class="fl" style="margin-top:0">表彰式モードのデモ</label>
+<p class="hint" style="margin:0 0 8px">実際のラウンドをしなくても、見本データ（5人分の完成済みスコア）で表彰式の演出をそのまま確認できます。デモは同期しません（この端末だけ・ルームには影響しません）。</p>
+<div class="btn-row" style="margin-top:0"><button class="btn" id="btnCeremonyDemo" type="button" style="flex:1">表彰式デモを見る</button></div>
 </div>
 
 <p class="hint" id="lockNoteSetup" style="display:none;color:var(--red);font-weight:700">ラウンド開始後は設定がロックされています。変更する場合は下の「設定を変更する」ボタンから、確認のうえ変更してください（変更内容は全員に通知されます）。</p>
@@ -420,7 +445,7 @@ body{background:#fff}
 <span class="double-badge" id="holeDoubleBadge" style="display:none">ポイント2倍</span>
 <span class="prog" id="holeProg"></span>
 </div>
-<p class="hint" style="margin:0 0 6px">打数・パット数を入力し、該当すればオリンピックのメダルをタップしてください（同じメダルは1ホール1人まで・1人1枚まで、タップで取消。別の人が同じメダルを付けると、前の人からは自動で外れます）。プラチナは5人打ちのときだけ付けられます。特別ルール（ニアピン・消し・サオ）はメダルと重ねて付けられます。砂は、バンカーから1回で出してワンパットで決めたときに付けます（3点・手入力です）。バーディー3点・イーグル10点はスコアから自動で点数が付きます。<b>打数を入れていないホールのポイントは精算に入りません。</b><b>9番・18番ホールは全てのポイントが2倍</b>になります（メダル／バーディー／イーグル／ニアピン／消し／サオのプラスもマイナスも2倍）。<span id="inputDiamondNote"></span></p>
+<p class="hint" style="margin:0 0 6px">打数・パット数を入力し、該当すればオリンピックのメダルをタップしてください（同じメダルは1ホール1人まで・1人1枚まで、タップで取消。別の人が同じメダルを付けると、前の人からは自動で外れます）。プラチナは5人打ちのときだけ付けられます。特別ルール（ニアピン・消し・サオ・砂）はメダルと重ねて付けられます。砂はメダルとは別の独立した項目で、バンカーから1回で出してワンパットで決めたときに付けます（3点・手入力です）。バーディー3点・イーグル10点はスコアから自動で点数が付きます。<b>打数を入れていないホールのポイントは精算に入りません。</b><b>9番・18番ホールは全てのポイントが2倍</b>になります（メダル／バーディー／イーグル／ニアピン／消し／サオのプラスもマイナスも2倍）。<span id="inputDiamondNote"></span></p>
 </div>
 <div id="entryList"></div>
 <div class="hole-move">
@@ -444,26 +469,19 @@ body{background:#fff}
 <section class="view" id="view-card">
 <h2 class="sec"><span class="no">4</span>スコアカード</h2>
 <div id="cardTables"></div>
-<p class="hint">○＝バーディー以下（赤字）、△＝ボギー以上（青字）。<span class="dp-dot">●</span> はダブルペリアの隠しホールです。「順位・精算」タブで隠しホールを選び直せます。「特別」行の記号は、イ＝イーグル、バ＝バーディー、ニ＝ニアピン、消＝消し、サ＝サオです。<b>9番・18番は全ポイント2倍</b>で計算されています（見出しに「×2」と表示）。</p>
+<p class="hint">○＝バーディー以下（赤字）、△＝ボギー以上（青字）。ダブルペリアの隠しホールはこの表には表示されません（「順位・精算」タブで開示されます）。「特別」行の記号は、イ＝イーグル、バ＝バーディー、ニ＝ニアピン、消＝消し、サ＝サオ、砂＝砂です。<b>9番・18番は全ポイント2倍</b>で計算されています（見出しに「×2」と表示）。</p>
 </section>
 
 <!-- ============ RESULT ============ -->
 <section class="view" id="view-result">
 <h2 class="sec"><span class="no">5</span>順位表</h2>
+<div class="card" id="ceremonyCard" style="display:none"></div>
 <div class="card" id="rankCard"></div>
 
-<div class="card" id="dpCard">
-<label class="fl" style="margin-top:0">ダブルペリア隠しホール（12ホール）</label>
-<p class="hint" style="margin:0 0 8px">現在 <b id="dpCount"></b> ホール選択中です。タップで切替、または自動で選び直せます。</p>
-<p class="hint" id="dpWarn" style="margin:0 0 8px;color:var(--red);font-weight:700;display:none"></p>
-<div class="hole-nav" id="dpNav" style="margin-bottom:8px"></div>
-<div class="btn-row" style="margin-top:0">
-<button class="btn small" id="btnDpRandom">ランダムに選び直す</button>
-</div>
-</div>
+<div class="card" id="dpCard" style="display:none"></div>
 
-<h2 class="sec"><span class="no">6</span>オリンピック精算</h2>
-<div class="card">
+<h2 class="sec" id="secHead6"><span class="no">6</span>オリンピック精算</h2>
+<div class="card" id="resultSettingsCard">
 <p class="hint" id="lockNoteResult" style="display:none;color:var(--red);font-weight:700;margin-top:0">ラウンド開始後は設定がロックされています。変更する場合は下の「設定を変更する」ボタンから、確認のうえ変更してください（変更内容は全員に通知されます）。</p>
 <div class="btn-row" id="settingsFlowRowResult" style="display:none;margin-top:0">
 <button class="btn small" id="btnUnlockSettings2" type="button">設定を変更する（全員に通知されます）</button>
@@ -498,13 +516,13 @@ body{background:#fff}
 <button data-c="on" class="on">あり</button>
 <button data-c="off">なし</button>
 </div>
-<p class="hint" style="margin-bottom:0">ルール：<b>9番・18番ホールは全てのポイントが2倍</b>です。メダル、バーディー、イーグル、ニアピン、消し、サオ（成功の＋も失敗の−も）がすべて2倍になります。上の点数欄は1倍時の基本点で、9番・18番では自動で2倍にして集計します。たとえば5人打ちのダイヤ（8点）は9番・18番では16点です。<b>ダイヤモンドは5人打ちのとき8点、通常（5人以外）は7点</b>で、人数に合わせて自動で切り替わります（上の点数欄にも自動で反映されます）。<b>プラチナは5人打ちのとき5点</b>で、5人打ちでは自動で5点に固定されます（9番・18番では10点）。バーディー・イーグルはスコアから自動判定します（バーディー3点・イーグル10点、イーグルはバーディーと重複しません）。同じメダルは1ホールにつき1人だけが付けられます。プラチナは5人打ちのときだけ使えます。打数を入力していないホールのポイントは精算に入りません。サオは、付けたホールで1パットなら＋点数、3パット以上なら−点数、2パットは0点、0パット（チップイン）は対象外で0点です。砂は、バンカーから1回で出して、ワンパットで決めたときに付ける3点です（条件を満たしたときに手入力で付けます。自動判定はしません）。ニアピンは1ホール1人まで。キャリーオーバー「あり」では、パー3ホールでニアピン獲得者がいないと、その点数は次のパー3ホールへ繰り越し、獲得した人がまとめて受け取ります（最後まで残った分は流れます）。<b>消しの点も連動します</b>：パー3ホールで付けた消しはその場では付かず、ニアピンの山に積み上がって一緒に持ち越され、ニアピン獲得者がまとめて受け取ります（パー3以外で付けた消しは通常どおりその場で付きます）。パー3以外で付けたニアピンは通常の点数です。消しは1ホール1回までです（9番・18番では2倍）。<br>精算は「平均点との差 × 1点の金額」で計算し、支払いの受け渡しが最小回数になるよう組み合わせます。通貨は円とバーツ（THB）を切り替えられます。端数処理で合計がずれる場合は、残差を単位ずつ振り分けて調整するので、小さい金額が大きな精算に化けることはありません。</p>
+<p class="hint" style="margin-bottom:0">ルール：<b>9番・18番ホールは全てのポイントが2倍</b>です。メダル、バーディー、イーグル、ニアピン、消し、サオ（成功の＋も失敗の−も）、砂がすべて2倍になります。上の点数欄は1倍時の基本点で、9番・18番では自動で2倍にして集計します。たとえば5人打ちのダイヤ（8点）は9番・18番では16点です。<b>ダイヤモンドは5人打ちのとき8点、通常（5人以外）は7点</b>で、人数に合わせて自動で切り替わります（上の点数欄にも自動で反映されます）。<b>プラチナは5人打ちのとき5点</b>で、5人打ちでは自動で5点に固定されます（9番・18番では10点）。バーディー・イーグルはスコアから自動判定します（バーディー3点・イーグル10点、イーグルはバーディーと重複しません）。同じメダルは1ホールにつき1人だけが付けられます。プラチナは5人打ちのときだけ使えます。打数を入力していないホールのポイントは精算に入りません。サオは、付けたホールで1パットなら＋点数、3パット以上なら−点数、2パットは0点、0パット（チップイン）は対象外で0点です。砂は、バンカーから1回で出して、ワンパットで決めたときに付ける3点です（条件を満たしたときに手入力で付けます。自動判定はしません）。砂はメダルとは別の独立した項目なので、メダルと重ねて付けられます。ニアピンは1ホール1人まで。キャリーオーバー「あり」では、パー3ホールでニアピン獲得者がいないと、そのニアピンの点数（3点）は次のパー3ホールへ繰り越し、獲得した人がまとめて受け取ります（最後まで残った分は流れます）。<b>消しの点も連動します</b>：パー3ホールで付けた消しはその場では付かず、ニアピンの点数と一緒に山（プール）に積み上がって持ち越され、ニアピン獲得者がまとめて受け取ります（パー3以外で付けた消しは通常どおりその場で付きます）。パー3以外で付けたニアピンは通常の点数です。消しは1ホール1回までです（9番・18番では2倍）。<br>精算は「平均点との差 × 1点の金額」で計算し、支払いの受け渡しが最小回数になるよう組み合わせます。通貨は円とバーツ（THB）を切り替えられます。端数処理で合計がずれる場合は、残差を単位ずつ振り分けて調整するので、小さい金額が大きな精算に化けることはありません。</p>
 </div>
 
 <div class="card" id="olymCard"></div>
 
-<h2 class="sec"><span class="no">7</span>結果をシェア</h2>
-<div class="card">
+<h2 class="sec" id="secHead7"><span class="no">7</span>結果をシェア</h2>
+<div class="card" id="shareCard">
 <p class="hint" style="margin-top:0">順位と精算結果をテキストにまとめます。LINEなどに貼ってそのまま送れます。</p>
 <textarea id="shareText" readonly></textarea>
 <div class="btn-row">
@@ -522,21 +540,25 @@ body{background:#fff}
 <script>
 "use strict";
 /* ================= State (in-memory only: share version) ================= */
+/* FIX6_20261204: 砂をメダル欄の排他選択肢から外し、独立したオン／オフ項目にした
+   （Dai裁定 2026-12-04）。砂はセルに sd フラグで保持し、メダルと重ねて付けられる。
+   旧データの m:"sand" は受信時の無害化で sd:true へ読み替える（計算は不変）。 */
 var MEDALS = [
 {key:"diamond", name:"ダイヤ", pts:7},
 {key:"platinum", name:"プラチナ", pts:5},
 {key:"gold", name:"金", pts:4},
 {key:"silver", name:"銀", pts:3},
 {key:"bronze", name:"銅", pts:2},
-{key:"iron", name:"鉄", pts:1},
-{key:"sand", name:"砂", pts:3}
+{key:"iron", name:"鉄", pts:1}
 ];
 var SPECIALS = [
 {key:"nearpin", name:"ニアピン"},
 {key:"keshi", name:"消し"},
-{key:"sao", name:"サオ"}
+{key:"sao", name:"サオ"},
+{key:"sand", name:"砂"}
 ];
 var POINT_ITEMS = MEDALS.concat([
+{key:"sand", name:"砂"},
 {key:"birdie", name:"バーディー"},
 {key:"eagle", name:"イーグル"},
 {key:"nearpin", name:"ニアピン"},
@@ -554,9 +576,10 @@ hole: 0,
 yen: 100, roundUnit: 100, roundMode: "round", currency: "JPY",
 medalPts: {diamond:8, platinum:5, gold:4, silver:3, bronze:2, iron:1, sand:3, birdie:3, eagle:10, nearpin:3, keshi:1, sao:3},
 carryover: true,
-dpHidden: []
+dpHidden: [],
+ceremonyStep: null
 };
-function blankScores(n){ var a=[]; for(var i=0;i<n;i++){ var r=[]; for(var h=0;h<18;h++) r.push({s:null,p:null,m:null,np:false,kh:false,sao:false}); a.push(r);} return a;}
+function blankScores(n){ var a=[]; for(var i=0;i<n;i++){ var r=[]; for(var h=0;h<18;h++) r.push({s:null,p:null,m:null,np:false,kh:false,sao:false,sd:false}); a.push(r);} return a;}
 state.scores = blankScores(state.players.length);
 function syncDiamondPts(){ state.medalPts.diamond = state.players.length===5 ? 8 : 7; if(state.players.length===5) state.medalPts.platinum = 5; }
 function diamondLabel(){ return state.players.length===5 ? "ダイヤ 8点（5人打ち）" : "ダイヤ 7点（通常）"; }
@@ -589,10 +612,10 @@ $("confirmNo").addEventListener("click", function(){
 pendingConfirmFn=null; $("confirmBar").classList.remove("show");
 });
 function playerHasData(pi){
-return state.scores[pi].some(function(c){ return c.s!=null||c.p!=null||c.m||c.np||c.kh||c.sao;});
+return state.scores[pi].some(function(c){ return c.s!=null||c.p!=null||c.m||c.np||c.kh||c.sao||c.sd;});
 }
 function roundStarted(){
-return state.scores.some(function(row){ return row.some(function(c){ return c.s!=null||c.p!=null||c.m||c.np||c.kh||c.sao; }); });
+return state.scores.some(function(row){ return row.some(function(c){ return c.s!=null||c.p!=null||c.m||c.np||c.kh||c.sao||c.sd; }); });
 }
 var settingsUnlocked = false; // ラウンド開始後の設定変更フローで一時的に解除された状態（連動スクリプトが操作）
 function settingsLocked(){ return roundStarted() && !settingsUnlocked; }
@@ -603,7 +626,6 @@ var locked=settingsLocked();
 var iy=$("inYen"); if(iy) iy.disabled=locked;
 var ru=$("inRoundUnit"); if(ru) ru.disabled=locked;
 var rm=$("inRoundMode"); if(rm) rm.disabled=locked;
-var br=$("btnDpRandom"); if(br) br.disabled=locked;
 var bs=$("btnParStd"); if(bs) bs.disabled=locked;
 }
 function playerTotals(pi){
@@ -654,10 +676,12 @@ return {npPerHole:npPer, khPerHole:khPer, npPts:npTot, holes:holes, leftover:poo
    (chip-in) and 2 putts = 0 (excluded). */
 function holeBreakdown(pi,h){
 var sc=state.scores[pi][h];
-var r={medal:0, auto:0, sao:0, medalKey:null, isBirdie:false, isEagle:false};
+var r={medal:0, auto:0, sao:0, sand:0, medalKey:null, isBirdie:false, isEagle:false};
 if(sc.s==null) return r;
 var f=holeFactor(h);
 if(sc.m && !(sc.m==="platinum" && state.players.length!==5)){ r.medal=(state.medalPts[sc.m]||0)*f; r.medalKey=sc.m;}
+/* FIX6: 砂はメダルと独立した項目。メダルと重ねて付く（点数は medalPts.sand）。 */
+if(sc.sd) r.sand=(state.medalPts.sand||0)*f;
 var d=sc.s-state.pars[h];
 if(d<=-2){ r.auto=(state.medalPts.eagle||0)*f; r.isEagle=true;}
 else if(d===-1){ r.auto=(state.medalPts.birdie||0)*f; r.isBirdie=true;}
@@ -672,23 +696,25 @@ syncDiamondPts();
 var counts={};
 MEDALS.forEach(function(m){ counts[m.key]=0;});
 var birdie=0, eagle=0, keshi=0, saoWin=0, saoLose=0, saoNet=0, medalTotalPts=0, autoTotal=0;
+var sand=0, sandPts=0;
 for(var h=0;h<18;h++){
 var sc=state.scores[pi][h];
 if(sc.s==null) continue;
 var bd=holeBreakdown(pi,h);
-medalTotalPts+=bd.medal; autoTotal+=bd.auto; saoNet+=bd.sao;
+medalTotalPts+=bd.medal; autoTotal+=bd.auto; saoNet+=bd.sao; sandPts+=bd.sand;
 if(bd.medalKey) counts[bd.medalKey]++;
 if(bd.isEagle) eagle++; else if(bd.isBirdie) birdie++;
 if(sc.kh) keshi++;
+if(sc.sd) sand++;
 if(sc.sao){ if(sc.p===1) saoWin++; else if(sc.p!=null && sc.p>=3) saoLose++; }
 }
 var pa=poolAlloc();
 var npPts=0, khPts=0;
 for(var h2=0;h2<18;h2++){ npPts+=pa.npPerHole[pi][h2]; khPts+=pa.khPerHole[pi][h2];}
-var total = medalTotalPts + autoTotal + saoNet + npPts + khPts;
+var total = medalTotalPts + autoTotal + saoNet + npPts + khPts + sandPts;
 return {total:total, counts:counts, birdie:birdie, eagle:eagle, keshi:keshi,
 saoWin:saoWin, saoLose:saoLose, saoNet:saoNet, nearpinPts:npPts, nearpinHoles:pa.holes[pi],
-medalTotalPts:medalTotalPts, keshiPts:khPts};
+medalTotalPts:medalTotalPts, keshiPts:khPts, sand:sand, sandPts:sandPts};
 }
 /* Provisional double-peoria handicap estimated from entered hidden holes only. */
 function dpHandicapProv(pi){
@@ -809,7 +835,33 @@ return {pts:pts, avg:avg, bal:bal, flows:flows, medalTotal:medalTotal};
 
 /* ================= View switching ================= */
 var currentView="setup";
+/* FIX6_20261204（追加要件・タブ表示制御）: ④スコアカードと⑤順位・精算は、
+   全員×18ホールのスコアがすべて入るまで開けない。入力が消えて未完了に戻れば
+   再び閉じる（状態に応じて自然に開閉する）。ダブルペリアの隠しホールの開示も
+   ⑤の開放と連動する（それまでどの画面にも出さない）。 */
+function allScoresEntered(){
+if(!state.players.length) return false;
+for(var pi=0; pi<state.players.length; pi++){
+var row=state.scores[pi]; if(!row) return false;
+for(var h=0; h<18; h++){ if(!row[h] || row[h].s==null) return false; }
+}
+return true;
+}
+function viewGateLocked(v){ return (v==="card"||v==="result") && !allScoresEntered(); }
+var GATE_MSG="④スコアカードと⑤順位・精算は、全員のスコア入力がすべて終わると表示されます";
+function refreshTabGates(){
+document.querySelectorAll("nav.tabs button").forEach(function(b){
+var locked=viewGateLocked(b.dataset.view);
+b.classList.toggle("gated", locked);
+b.title = locked? GATE_MSG : "";
+});
+}
+function enforceViewGate(){
+if(viewGateLocked(currentView)){ showView("input"); toast(GATE_MSG); return true; }
+return false;
+}
 function showView(v){
+if(viewGateLocked(v)){ toast(GATE_MSG); return; }
 currentView=v;
 document.querySelectorAll("nav.tabs button").forEach(function(b){ b.classList.toggle("on", b.dataset.view===v);});
 document.querySelectorAll("section.view").forEach(function(s){ s.classList.toggle("on", s.id==="view-"+v);});
@@ -817,6 +869,7 @@ if(v==="input") renderInput();
 if(v==="progress") renderProgress();
 if(v==="card") renderCard();
 if(v==="result") renderResult();
+refreshTabGates();
 window.scrollTo({top:0});
 }
 document.querySelectorAll("nav.tabs button").forEach(function(b){
@@ -855,7 +908,7 @@ function refreshAutoTitle(){
 
 var METHOD_HINTS = {
 hdcp:"各プレイヤーの持ちハンデを引いてネットで順位を決めます。",
-dp:"隠しホール12ホールのスコアからハンデを自動計算します（上限36）。隠しホールは「順位・精算」タブで変更できます。",
+dp:"隠しホール12ホールのスコアからハンデを自動計算します（上限36）。隠しホールはランダムに決まり、全員の入力が終わるまで、どの画面にも表示されません。入力完了後に「順位・精算」タブで一覧と計算の内訳が開示されます。",
 gross:"ハンデなし、グロススコアだけで順位を決めます。"
 };
 $("segMethod").querySelectorAll("button").forEach(function(b){
@@ -884,7 +937,7 @@ function applyPlayerCount(n){
 n=Math.max(2,Math.min(8,n));
 while(state.players.length<n){
 state.players.push({name:"プレイヤー"+(state.players.length+1), hdcp:0});
-var r=[]; for(var h=0;h<18;h++) r.push({s:null,p:null,m:null,np:false,kh:false,sao:false});
+var r=[]; for(var h=0;h<18;h++) r.push({s:null,p:null,m:null,np:false,kh:false,sao:false,sd:false});
 state.scores.push(r);
 }
 while(state.players.length>n){
@@ -943,7 +996,7 @@ b.addEventListener("click", function(){ setPlayerCount(+b.dataset.n); });
 $("btnAddPlayer").addEventListener("click", function(){
 if(state.players.length>=8) return;
 state.players.push({name:"プレイヤー"+(state.players.length+1), hdcp:0});
-var r=[]; for(var h=0;h<18;h++) r.push({s:null,p:null,m:null,np:false,kh:false,sao:false});
+var r=[]; for(var h=0;h<18;h++) r.push({s:null,p:null,m:null,np:false,kh:false,sao:false,sd:false});
 state.scores.push(r);
 syncDiamondPts();
 renderPlayers(); renderBand();
@@ -981,7 +1034,7 @@ state.hole=0; showView("input");
 $("btnReset").addEventListener("click", function(){
 if(!confirmReset()) return;
 state.scores = blankScores(state.players.length);
-state.hole=0; randomHidden();
+state.hole=0; randomHidden(); state.ceremonyStep=null;
 renderPlayers(); renderPars();
 toast("スコアをすべてリセットしました");
 });
@@ -1003,6 +1056,7 @@ $("bandMeta").innerHTML = (state.title? "<span>🏆 "+esc(state.title)+"</span>"
 /* ================= Input view ================= */
 function renderInput(){
 syncDiamondPts();
+refreshTabGates();
 var idn=$("inputDiamondNote"); if(idn) idn.textContent = state.players.length===5 ? " 現在は5人打ちのためダイヤモンドは8点、プラチナは5点です。" : "";
 var nav=$("holeNav"); nav.innerHTML="";
 for(var h=0;h<18;h++){
@@ -1040,11 +1094,12 @@ var medalBtns = MEDALS.filter(function(m){ return m.key!=="platinum" || state.pl
 var on = sc.m===m.key? " on-"+m.key: "";
 return '<button class="medal'+on+'" data-pi="'+pi+'" data-m="'+m.key+'">'+m.name+' <small>'+(state.medalPts[m.key]*fct)+'点'+(fct===2?"（2倍）":"")+'</small></button>';
 }).join("");
-var spOn = {nearpin: sc.np, keshi: sc.kh, sao: sc.sao};
+var spOn = {nearpin: sc.np, keshi: sc.kh, sao: sc.sao, sand: sc.sd};
 var spSmall = {
 nearpin: (state.medalPts.nearpin*fct)+'点'+((state.carryover && state.pars[h]===3)? "＋繰越": "")+(fct===2?"（2倍）":""),
 keshi: (state.medalPts.keshi*fct)+'点'+(fct===2?"（2倍）":""),
-sao: "1パット+"+(state.medalPts.sao*fct)+"／3パット−"+(state.medalPts.sao*fct)+(fct===2?"（2倍）":"")
+sao: "1パット+"+(state.medalPts.sao*fct)+"／3パット−"+(state.medalPts.sao*fct)+(fct===2?"（2倍）":""),
+sand: (state.medalPts.sand*fct)+'点'+(fct===2?"（2倍）":"")
 };
 var spBtns = SPECIALS.map(function(sp){
 var on = spOn[sp.key]? " on-"+sp.key: "";
@@ -1096,7 +1151,7 @@ renderInput();
 list.querySelectorAll("[data-q]").forEach(function(b){
 b.addEventListener("click", function(){
 var pi=+this.dataset.pi, q=this.dataset.q;
-if(q==="clear"){ state.scores[pi][state.hole]={s:null,p:null,m:null,np:false,kh:false,sao:false};}
+if(q==="clear"){ state.scores[pi][state.hole]={s:null,p:null,m:null,np:false,kh:false,sao:false,sd:false};}
 else { var scq=state.scores[pi][state.hole]; scq.s=+q; if(scq.p!=null && scq.p>scq.s) scq.p=scq.s;}
 renderInput();
 });
@@ -1133,6 +1188,7 @@ else { state.players.forEach(function(p2,pj){ state.scores[pj][hh].np=false;}); 
 }
 else if(k==="keshi"){ sc.kh=!sc.kh;}
 else if(k==="sao"){ sc.sao=!sc.sao;}
+else if(k==="sand"){ sc.sd=!sc.sd;}
 renderInput();
 });
 });
@@ -1161,12 +1217,16 @@ if(d>=2) return '<span class="mark-bogey">'+s+'</span>';
 return String(s);
 }
 function renderCard(){
-var wrap=$("cardTables"); wrap.innerHTML="";
+var wrap=$("cardTables");
+/* FIX6（タブ表示制御）: 未完了の間はカード自体も描画しない */
+if(viewGateLocked("card")){ wrap.innerHTML='<div class="card"><p class="hint" style="margin:0">'+GATE_MSG+'</p></div>'; return; }
+wrap.innerHTML="";
 var paCard=poolAlloc();
 [["OUT（1〜9番）",0],["IN（10〜18番）",9]].forEach(function(half){
 var from=half[1];
 var html='<h3 style="margin:16px 0 8px;font-size:15px">'+half[0]+'</h3><div class="sc-wrap"><table class="sc"><tr><th class="nm">ホール</th>';
-for(var h=from;h<from+9;h++) html+="<th>"+(h+1)+(isDoubleHole(h)?' <span style="color:var(--gold);font-weight:900">×2</span>':"")+(state.dpHidden.indexOf(h)>=0?' <span class="dp-dot">●</span>':"")+"</th>";
+/* FIX6（DP秘匿）: 隠しホールの印は付けない。開示は⑤順位・精算だけ */
+for(var h=from;h<from+9;h++) html+="<th>"+(h+1)+(isDoubleHole(h)?' <span style="color:var(--gold);font-weight:900">×2</span>':"")+"</th>";
 html+='<th>計</th></tr>';
 html+='<tr><td class="nm">パー</td>';
 for(var h2=from;h2<from+9;h2++) html+="<td>"+state.pars[h2]+"</td>";
@@ -1193,15 +1253,16 @@ html+='<td class="tot sub">'+fmtPts(medalHalf)+'点</td></tr>';
 // special row (birdie/eagle auto + nearpin/keshi/sao)
 var hasSp=false;
 for(var h7=from;h7<from+9;h7++){ var sx=state.scores[pi][h7];
-if(sx.s!=null && (sx.np||sx.kh||sx.sao||(sx.s-state.pars[h7]<=-1))) hasSp=true;}
+if(sx.s!=null && (sx.np||sx.kh||sx.sao||sx.sd||(sx.s-state.pars[h7]<=-1))) hasSp=true;}
 if(hasSp){
-var spHalf=0; for(var hs=from;hs<from+9;hs++){ var bdH=holeBreakdown(pi,hs); spHalf+=bdH.auto+bdH.sao+paCard.npPerHole[pi][hs]+paCard.khPerHole[pi][hs]; }
+var spHalf=0; for(var hs=from;hs<from+9;hs++){ var bdH=holeBreakdown(pi,hs); spHalf+=bdH.auto+bdH.sao+bdH.sand+paCard.npPerHole[pi][hs]+paCard.khPerHole[pi][hs]; }
 html+='<tr><td class="nm sub">特別</td>';
 for(var h8=from;h8<from+9;h8++){ var sy=state.scores[pi][h8], sym="";
 if(sy.s!=null){ var dy=sy.s-state.pars[h8]; if(dy<=-2) sym+="イ"; else if(dy===-1) sym+="バ";
 if(sy.np) sym+="ニ";
 if(sy.kh) sym+="消";
-if(sy.sao) sym+="サ"; }
+if(sy.sao) sym+="サ";
+if(sy.sd) sym+="砂"; }
 html+='<td class="sub">'+(sym||"–")+"</td>";}
 html+='<td class="tot sub">'+fmtPts(spHalf)+'点</td></tr>';
 }
@@ -1233,7 +1294,7 @@ html+='<div class="card"><b>ニアピンの山（キャリーオーバー）</b>
 if(!state.carryover){
 html+='<p class="hint" style="margin:6px 0 0">キャリーオーバーは「なし」です。ニアピン・消しはホールごとにその場で付きます。</p>';
 } else if(cp.pool>0){
-html+='<p style="margin:6px 0 0">現在 <b>'+fmtPts(cp.pool)+'点</b> が積み上がっています（パー3で付けた消しの積み上げ分を含みます）。次のパー3ホールでニアピン獲得者がまとめて受け取ります。最後のパー3まで獲得者がいなければ流れます。</p>';
+html+='<p style="margin:6px 0 0">現在 <b>'+fmtPts(cp.pool)+'点</b> が積み上がっています（未取得のニアピンの点数と、パー3で付けた消しの積み上げ分を含みます）。次のパー3ホールでニアピン獲得者がまとめて受け取ります。最後のパー3まで獲得者がいなければ流れます。</p>';
 } else {
 html+='<p class="hint" style="margin:6px 0 0">現在、積み上がっている山はありません。'+(cp.lastWinHole>=0? "直近では "+(cp.lastWinHole+1)+"番ホールで山が受け取られました。":"")+'</p>';
 }
@@ -1245,6 +1306,7 @@ var parts = MEDALS.filter(function(m){return op.counts[m.key]>0;}).map(function(
 if(op.eagle>0) parts.push("イーグル×"+op.eagle);
 if(op.birdie>0) parts.push("バーディー×"+op.birdie);
 if(op.nearpinHoles>0) parts.push("ニアピン（"+fmtPts(op.nearpinPts)+"点）");
+if(op.sand>0) parts.push("砂×"+op.sand);
 if(op.keshi>0) parts.push("消し×"+op.keshi);
 if(op.saoWin>0) parts.push("サオ成功×"+op.saoWin);
 if(op.saoLose>0) parts.push("サオ失敗×"+op.saoLose);
@@ -1253,7 +1315,9 @@ html+='<div class="card"><div class="prog-head"><span class="nm">'+(s.provRank? 
 +'<span class="prog-pts"><small>オリンピック</small> '+fmtPts(op.total)+'点</span></div>'
 +'<div class="prog-row"><span>グロス（入力済みホール）</span><b>'+(ps.entered? ps.gross : "–")+'</b></div>'
 +'<div class="prog-row"><span>対パー（入力済みホール）</span><b>'+vsTxt+'</b></div>'
-+'<div class="prog-row"><span>暫定ネット（参考）</span><b>'+(ps.entered? ps.netProv : "–")+'</b></div>'
++(state.method==="dp"
+? '<div class="prog-row"><span>暫定ネット（参考）</span><b>–（ダブルペリアは精算時に確定）</b></div>'
+: '<div class="prog-row"><span>暫定ネット（参考）</span><b>'+(ps.entered? ps.netProv : "–")+'</b></div>')
 +'<div class="prog-row"><span>パット（入力済みホール）</span><b>'+ps.putts+'</b></div>'
 +(parts.length? '<div class="prog-row"><span>オリンピック内訳</span><span class="medal-counts"><span>'+esc(parts.join(" "))+'</span></span></div>' : '<div class="prog-row"><span>オリンピック内訳</span><span>まだポイントなし</span></div>')
 +'</div>';
@@ -1261,35 +1325,210 @@ html+='<div class="card"><div class="prog-head"><span class="nm">'+(s.provRank? 
 box.innerHTML=html;
 }
 
-/* ================= Result ================= */
-function renderDpNav(){
-var nav=$("dpNav"); nav.innerHTML="";
-for(var h=0;h<18;h++){
-(function(hh){
-var b=document.createElement("button"); b.type="button"; b.textContent=hh+1;
-if(state.dpHidden.indexOf(hh)>=0) b.className="on";
-if(settingsLocked()) b.disabled=true;
-b.addEventListener("click", function(){
-if(settingsLocked()){ toast("ラウンド開始後は設定がロックされています。「設定を変更する」ボタンから変更してください"); return;}
-var i=state.dpHidden.indexOf(hh);
-if(i>=0) state.dpHidden.splice(i,1);
-else {
-if(state.dpHidden.length>=12){ toast("隠しホールは12ホールまでです"); return;}
-state.dpHidden.push(hh);
+/* ================= Ceremony （表彰式モード） =================
+   FIX6_20261204（追加要件）: ⑤が開放された後、管理者のタップで1段階ずつ結果を
+   発表する。進行ステップ（state.ceremonyStep）は共有状態として同期され、
+   全員の画面が同じ段階を表示する。参加者側は進んだ分しか見えない（先読み不可）。
+   演出は CSS アニメーションと DOM 紙吹雪のみ（音なし・外部ライブラリなし）で、
+   失敗しても発表の進行には影響しない。 */
+var ceremonySeenStep = -2; // この端末で最後に見たステップ（演出の発火判定用・同期しない）
+function ceremonyActive(){ return state.ceremonyStep !== null && state.ceremonyStep !== undefined; }
+function ceremonyStages(){
+var stages=[];
+if(state.method==="dp") stages.push({type:"dp"});
+var ranks=rankings().filter(function(r){ return r.complete; });
+ranks.slice().sort(function(a,b){ return b.rank-a.rank; }).forEach(function(r){ stages.push({type:"rank", pi:r.pi, rank:r.rank}); });
+var ops=state.players.map(function(p,pi){ return {pi:pi, pts:olympicPoints(pi).total}; });
+var sorted=ops.slice().sort(function(a,b){ return (b.pts-a.pts)||(a.pi-b.pi); });
+sorted.forEach(function(o,i){ o.orank=i+1; });
+sorted.slice().sort(function(a,b){ return b.orank-a.orank; }).forEach(function(o){ stages.push({type:"olympic", pi:o.pi, orank:o.orank, pts:o.pts}); });
+stages.push({type:"settle"});
+return stages;
 }
+function ceremonySync(){
+if(ceremonyDemo) return; // デモ中は同期しない（端末内だけ）
+try{ if(typeof refreshDirty==="function") refreshDirty(); }catch(e){}
+try{ if(typeof pushRoom==="function") pushRoom(); }catch(e){}
+}
+function startCeremony(){
+if(!allScoresEntered()){ toast(GATE_MSG); return; }
+state.ceremonyStep=0;
+ceremonySync();
 renderResult();
+}
+function nextCeremony(){
+if(!ceremonyActive()) return;
+var total=ceremonyStages().length;
+if(state.ceremonyStep<total) state.ceremonyStep++;
+ceremonySync();
+renderResult();
+}
+function endCeremony(){
+if(ceremonyDemo){ endDemoCeremony(); return; }
+state.ceremonyStep=null;
+ceremonySync();
+renderResult();
+}
+/* ---------- 表彰式デモ（端末内だけ・同期しない） ----------
+   FIX6_20261204（追加要件）: 見本データで本番と同じ表彰式（段階・演出）を
+   通しで再生できるデモ。開始時に現在の状態を退避し、終了時に復元する。
+   デモ中は同期の送信・取り込みの両方を止める（script2 側のガードと対）。 */
+var ceremonyDemo = false;
+var ceremonyDemoBackup = null;
+function isCeremonyDemo(){ return ceremonyDemo; }
+function startDemoCeremony(){
+if(ceremonyDemo) return;
+ceremonyDemoBackup = JSON.parse(JSON.stringify({
+players: state.players, pars: state.pars, scores: state.scores,
+method: state.method, dpHidden: state.dpHidden, medalPts: state.medalPts,
+ceremonyStep: state.ceremonyStep, hole: state.hole
+}));
+ceremonyDemo = true;
+state.players = [{name:"山田", hdcp:0},{name:"佐藤", hdcp:0},{name:"鈴木", hdcp:0},{name:"田中", hdcp:0},{name:"高橋", hdcp:0}];
+state.pars = [4,5,3,4,4,3,4,5,4,4,3,5,4,4,3,5,4,4];
+state.method = "dp";
+state.dpHidden = [0,2,4,6,8,10,11,13,14,15,16,17];
+state.scores = blankScores(5);
+var demoS = [
+[4,6,3,5,4,3,5,6,4,5,3,6,4,5,3,6,4,5],
+[5,5,4,4,5,3,4,5,5,4,4,5,5,4,4,5,5,4],
+[4,5,3,4,4,2,4,6,4,4,3,5,4,4,3,5,4,4],
+[6,7,4,5,5,4,6,6,5,5,4,6,5,5,4,6,5,6],
+[5,6,3,4,5,3,5,5,4,4,3,6,4,4,3,6,4,5]
+];
+for(var pi=0; pi<5; pi++) for(var h=0; h<18; h++){ state.scores[pi][h].s = demoS[pi][h]; state.scores[pi][h].p = (h%3===0)? 1: 2; }
+state.scores[2][5].m = "gold"; state.scores[2][5].sd = true;
+state.scores[0][2].m = "silver"; state.scores[0][2].np = true;
+state.scores[1][11].m = "platinum";
+state.scores[3][7].kh = true;
+state.scores[4][16].sao = true; state.scores[4][16].p = 1;
+state.scores[2][13].m = "bronze";
+ceremonySeenStep = -2;
+state.ceremonyStep = 0;
+showView("result");
+toast("表彰式デモ（見本データ・同期しません）");
+}
+function endDemoCeremony(){
+if(!ceremonyDemoBackup){ ceremonyDemo=false; return; }
+var b = ceremonyDemoBackup;
+state.players = b.players; state.pars = b.pars; state.scores = b.scores;
+state.method = b.method; state.dpHidden = b.dpHidden; state.medalPts = b.medalPts;
+state.ceremonyStep = b.ceremonyStep; state.hole = b.hole;
+ceremonyDemo = false; ceremonyDemoBackup = null;
+renderBand(); renderPlayers(); renderPars();
+showView("setup");
+toast("デモを終了しました");
+}
+(function(){ var bd=$("btnCeremonyDemo"); if(bd) bd.addEventListener("click", startDemoCeremony); })();
+
+function launchConfetti(){
+try{
+var colors=["#f6c945","#ffd700","#c0c0c0","#cd7f32","#e74c3c","#3498db","#2ecc71","#ff8fab"];
+for(var i=0;i<70;i++){
+var d=document.createElement("div");
+d.className="confetti-piece";
+d.style.left=(Math.random()*100)+"vw";
+d.style.background=colors[i%colors.length];
+d.style.animationDuration=(2.4+Math.random()*1.8)+"s";
+d.style.animationDelay=(Math.random()*0.6)+"s";
+document.body.appendChild(d);
+(function(el){ setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 5600); })(d);
+}
+}catch(e){}
+}
+function ceremonyStageHtml(st, animate){
+var cls="ceremony-stage"+(animate? " ceremony-new":"");
+if(st.type==="dp"){
+return '<div class="'+cls+'"><div class="ceremony-label">ダブルペリア隠しホール発表</div>'
++'<div class="ceremony-big">'+state.dpHidden.map(function(h){return h+1;}).join("・")+'</div>'
++'<div class="ceremony-sub">（'+state.dpHidden.length+'ホール）</div></div>';
+}
+if(st.type==="rank"){
+var r=null; rankings().forEach(function(x){ if(x.pi===st.pi) r=x; });
+if(!r) return "";
+var medalCls = st.rank===1? " ceremony-gold": st.rank===2? " ceremony-silver": st.rank===3? " ceremony-bronze":"";
+return '<div class="'+cls+medalCls+'"><div class="ceremony-label">第'+st.rank+'位</div>'
++'<div class="ceremony-big">'+esc(r.name)+'</div>'
++'<div class="ceremony-sub">グロス '+r.gross+(state.method==="gross"? "" : '　ハンデ '+r.hd)+'　ネット '+r.net+'</div></div>';
+}
+if(st.type==="olympic"){
+var medalCls2 = st.orank===1? " ceremony-gold": st.orank===2? " ceremony-silver": st.orank===3? " ceremony-bronze":"";
+return '<div class="'+cls+medalCls2+'"><div class="ceremony-label">オリンピック 第'+st.orank+'位</div>'
++'<div class="ceremony-big">'+esc(state.players[st.pi].name)+'</div>'
++'<div class="ceremony-sub">'+fmtPts(st.pts)+'点</div></div>';
+}
+if(st.type==="settle"){
+var stl=settlement();
+var inner="";
+if(stl.flows.length===0) inner='<div class="ceremony-sub">精算はありません</div>';
+else stl.flows.forEach(function(f){
+inner+='<div class="settle-item"><span>'+esc(state.players[f.from].name)+'</span><span class="arrow">→</span><span>'+esc(state.players[f.to].name)+'</span><span class="amt">'+fmtYen(f.amt)+'</span></div>';
 });
-nav.appendChild(b);
-})(h);
+return '<div class="'+cls+'"><div class="ceremony-label">精算</div>'+inner+'</div>';
 }
-$("dpCount").textContent = state.dpHidden.length;
-var dw=$("dpWarn");
-if(dw){
-if(state.dpHidden.length!==12){ dw.style.display=""; dw.textContent="隠しホールは12ホール選んでください（現在"+state.dpHidden.length+"ホール）。12ホール以外ではハンデ計算が標準と異なります。"; }
-else dw.style.display="none";
+return "";
 }
+function renderCeremony(){
+var card=$("ceremonyCard"); if(!card) return;
+var ids=["rankCard","dpCard","olymCard","resultSettingsCard","shareCard","secHead6","secHead7"];
+if(!ceremonyActive()){
+card.style.display="";
+card.innerHTML='<label class="fl" style="margin-top:0">表彰式モード</label>'
++'<p class="hint" style="margin:0 0 8px">結果を1つずつ段階発表できます。発表の進行は全員の画面に同期され、進んだ分だけが表示されます。</p>'
++'<div class="btn-row" style="margin-top:0"><button class="btn primary" id="btnCeremonyStart" type="button" style="flex:1">表彰式をはじめる</button></div>'
++'<div class="btn-row"><button class="btn" id="btnCeremonyDemo2" type="button" style="flex:1">表彰式デモを見る（見本データ）</button></div>';
+var b=$("btnCeremonyStart"); if(b) b.addEventListener("click", startCeremony);
+var b2=$("btnCeremonyDemo2"); if(b2) b2.addEventListener("click", startDemoCeremony);
+ids.forEach(function(id){ var el=$(id); if(el) el.style.display=""; });
+return;
 }
-$("btnDpRandom").addEventListener("click", function(){ if(settingsLocked()){ toast("ラウンド開始後は設定がロックされています。「設定を変更する」ボタンから変更してください"); return;} randomHidden(); renderResult(); toast("隠しホールを選び直しました");});
+ids.forEach(function(id){ var el=$(id); if(el) el.style.display="none"; });
+card.style.display="";
+var stages=ceremonyStages();
+var step=Math.min(state.ceremonyStep, stages.length);
+var isNew = state.ceremonyStep>ceremonySeenStep;
+var html='<div class="ceremony-head">🏆 表彰式'+(ceremonyDemo? '（デモ）':'')+'</div>';
+if(step===0){
+html+='<div class="ceremony-wait">表彰式が始まります</div><p class="hint" style="text-align:center">発表が始まるまでお待ちください</p>';
+}
+for(var i=0;i<step;i++) html+=ceremonyStageHtml(stages[i], isNew && i===step-1);
+html+='<div class="btn-row" style="margin-top:14px">';
+if(step<stages.length) html+='<button class="btn primary" id="btnCeremonyNext" type="button" style="flex:1">次の発表へ</button>';
+else html+='<span class="hint" style="flex:1;text-align:center;align-self:center">すべての発表が終わりました</span>';
+html+='<button class="btn" id="btnCeremonyEnd" type="button">'+(ceremonyDemo? "デモを終える":"表彰式を終える")+'</button></div>';
+card.innerHTML=html;
+var nb=$("btnCeremonyNext"); if(nb) nb.addEventListener("click", nextCeremony);
+var eb=$("btnCeremonyEnd"); if(eb) eb.addEventListener("click", endCeremony);
+if(isNew && step>0){
+var last=stages[step-1];
+if(last && ((last.type==="rank"&&last.rank===1)||(last.type==="olympic"&&last.orank===1))) launchConfetti();
+}
+ceremonySeenStep=state.ceremonyStep;
+}
+
+/* ================= Result ================= */
+/* FIX6_20261204（追加要件・ダブルペリア秘匿）: 隠しホールはランダム決定のみとし、
+   手選び・選び直しのUIは廃止した。開示はこのカード（⑤順位・精算＝全員の入力完了後
+   にだけ開く画面）でのみ行い、隠しホールの一覧とハンデ計算の内訳を表示する。 */
+function renderDpCard(){
+var card=$("dpCard"); if(!card) return;
+if(state.method!=="dp"){ card.style.display="none"; card.innerHTML=""; return; }
+card.style.display="";
+var k=state.dpHidden.length;
+var mult = k? String(Math.round(18/k*100)/100) : "0";
+var list=state.dpHidden.map(function(h){return h+1;}).join("・");
+var html='<label class="fl" style="margin-top:0">ダブルペリア隠しホール（開示）</label>'
++'<p style="margin:0 0 8px">隠しホール（'+k+'ホール）：<b>'+list+'</b></p>'
++'<p class="hint" style="margin:0 0 8px">隠しホールはランダムに決まります。全員の入力が終わるまでは、どの画面にも表示されません。ハンデは「（隠しホールの合計 × '+mult+' − パー合計 '+parTotal()+'）× 0.8」（上限36・マイナスは0）で計算しています。</p>';
+html+='<table class="rank"><tr><th style="text-align:left">プレイヤー</th><th>隠しH合計</th><th>ハンデ</th><th>ネット</th></tr>';
+state.players.forEach(function(p,pi){
+var sum=0; state.dpHidden.forEach(function(h){ var s=state.scores[pi][h].s; if(s!=null) sum+=s; });
+var n=netOf(pi);
+html+='<tr><td style="text-align:left">'+esc(p.name)+'</td><td>'+sum+'</td><td>'+n.hd+'</td><td><b>'+n.net+'</b></td></tr>';
+});
+html+='</table>';
+card.innerHTML=html;
+}
 
 function syncRoundUnits(){
 var lists={
@@ -1304,6 +1543,15 @@ sel.innerHTML=list.map(function(u){ return '<option value="'+u[0]+'">'+u[1]+'</o
 sel.value=String(state.roundUnit);
 }
 function renderResult(){
+/* FIX6（タブ表示制御）: 未完了の間は順位・精算も隠しホール開示も描画しない */
+if(viewGateLocked("result")){
+var rc0=$("rankCard"); if(rc0) rc0.innerHTML='<p class="hint" style="margin:0">'+GATE_MSG+'</p>';
+var dc0=$("dpCard"); if(dc0){ dc0.style.display="none"; dc0.innerHTML=""; }
+var cc0=$("ceremonyCard"); if(cc0){ cc0.style.display="none"; cc0.innerHTML=""; }
+return;
+}
+/* 表彰式モード中は、発表済みの段階だけを表示する（通常の一覧は出さない） */
+if(ceremonyActive()){ renderCeremony(); refreshLockNotes(); return; }
 syncDiamondPts();
 // settings UI sync
 $("inYen").value=state.yen; syncRoundUnits(); $("inRoundMode").value=state.roundMode;
@@ -1327,9 +1575,9 @@ $("segCarry").querySelectorAll("button").forEach(function(x){ x.classList.toggle
 mp.querySelectorAll("input").forEach(function(inp){
 inp.addEventListener("input", function(){ var v=parseInt(this.value,10); if(isNaN(v)) v=0; if(v<0) v=0; if(v>30){ v=30; this.value="30"; } state.medalPts[this.dataset.mk]=v; renderResultSoft();});
 });
-$("dpCard").style.display = state.method==="dp"? "": "none";
-renderDpNav();
+renderDpCard();
 renderResultSoft();
+renderCeremony();
 refreshLockNotes();
 }
 function renderResultSoft(){
@@ -1359,6 +1607,7 @@ var parts = MEDALS.filter(function(m){return op.counts[m.key]>0;})
 if(op.eagle>0) parts.push("イーグル×"+op.eagle);
 if(op.birdie>0) parts.push("バーディー×"+op.birdie);
 if(op.nearpinHoles>0) parts.push("ニアピン×"+op.nearpinHoles+"（"+fmtPts(op.nearpinPts)+"点）");
+if(op.sand>0) parts.push("砂×"+op.sand);
 if(op.keshi>0) parts.push("消し×"+op.keshi);
 if(op.saoWin>0) parts.push("サオ成功×"+op.saoWin);
 if(op.saoLose>0) parts.push("サオ失敗×"+op.saoLose);
@@ -1370,7 +1619,7 @@ oc+='<div class="balance-row"><span>'+esc(p.name)+'　<b>'+fmtPts(op.total)+'点
 });
 var anyEvents = state.players.some(function(p,pi){
 var op=olympicPoints(pi);
-return op.total!==0 || op.birdie>0 || op.eagle>0 || op.keshi>0 || op.saoWin>0 || op.saoLose>0 || op.nearpinHoles>0
+return op.total!==0 || op.birdie>0 || op.eagle>0 || op.keshi>0 || op.sand>0 || op.saoWin>0 || op.saoLose>0 || op.nearpinHoles>0
 || MEDALS.some(function(m){ return op.counts[m.key]>0; });
 });
 if(!anyEvents){
@@ -1447,10 +1696,10 @@ navigator.clipboard.writeText(ta.value).then(done, function(){ document.execComm
 /* ================= Init ================= */
 window.addEventListener("beforeunload", function(e){
 var any=false;
-state.scores.forEach(function(row){ row.forEach(function(c){ if(c.s!=null||c.p!=null||c.m||c.np||c.kh||c.sao) any=true; }); });
+state.scores.forEach(function(row){ row.forEach(function(c){ if(c.s!=null||c.p!=null||c.m||c.np||c.kh||c.sao||c.sd) any=true; }); });
 if(any){ e.preventDefault(); e.returnValue=""; }
 });
-renderPlayers(); renderPars(); renderBand();
+renderPlayers(); renderPars(); renderBand(); refreshTabGates();
 </script>
 <script>
 "use strict";
@@ -1512,6 +1761,11 @@ var dirtyMap = {};          // 未送信の変更（basePayload との差分）:
 /* FIX5_20261204（ルール追加）: メダル既定値を変更（金4・銀3・銅2・鉄1、プラチナ5は不変。
    設定での変更は従来どおり可能）。砂の条件（バンカーから1回で出してワンパットで
    決めたときに3点・手入力）を入力画面の案内とルール説明に明記。 */
+/* FIX6_20261204（Dai裁定の反映）: (1) 消しプールにニアピン3点も含める現行実装が正で
+   あることを確認し、ルール説明をそれに合わせて明記。(2) 砂をメダル欄から外して
+   独立フラグ sd にし、メダルと併記可能にした。旧形式 m:"sand" のデータは受信時に
+   sd:true へ読み替えるため、既存ルームの計算結果は変わらない。(3) 精算の残差は
+   最もマイナスの人で調整する現行方式のまま（変更なし）。 */
 var DEFAULT_MEDAL_PTS = {diamond:8, platinum:5, gold:4, silver:3, bronze:2, iron:1, sand:3, birdie:3, eagle:10, nearpin:3, keshi:1, sao:3};
 var MEDAL_KEY_LIST = MEDALS.map(function(m){ return m.key; });
 
@@ -1797,12 +2051,13 @@ function localPayload(){
     currency: state.currency,
     medalPts: JSON.parse(JSON.stringify(state.medalPts)),
     carryover: state.carryover,
-    dpHidden: state.dpHidden.slice()
+    dpHidden: state.dpHidden.slice(),
+    ceremony: (state.ceremonyStep == null ? null : state.ceremonyStep)
   };
 }
 function payloadSignature(p){
   return JSON.stringify([p.date, p.course, p.title, p.startTime, p.method, p.players, p.pars, p.scores,
-    p.yen, p.roundUnit, p.roundMode, p.currency, p.medalPts, p.carryover, p.dpHidden]);
+    p.yen, p.roundUnit, p.roundMode, p.currency, p.medalPts, p.carryover, p.dpHidden, p.ceremony]);
 }
 /* ---------- 受信データの無害化 ----------
    リモート（保存データ）は信用しない：数値は Number() で数値化し、範囲外・NaN は既定値に落とす。
@@ -1861,11 +2116,17 @@ function sanitizePayload(p){
     var row = [];
     for(h = 0; h < 18; h++){
       var c = (Array.isArray(p.scores) && Array.isArray(p.scores[i]) && p.scores[i][h] && typeof p.scores[i][h] === "object") ? p.scores[i][h] : {};
+      /* FIX6: 旧形式の m:"sand" は独立フラグ sd へ読み替える（砂の点数は不変）。
+         新形式の sd もそのまま保持する。 */
+      var mm6 = (MEDAL_KEY_LIST.indexOf(c.m) >= 0) ? c.m : null;
+      var sd6 = (c.sd === true) || (c.m === "sand");
+      if(c.m === "sand") mm6 = null;
       row.push({
         s: intOrNullRange(c.s, 1, 15),
         p: intOrNullRange(c.p, 0, 15),
-        m: (MEDAL_KEY_LIST.indexOf(c.m) >= 0) ? c.m : null,
-        np: c.np === true, kh: c.kh === true, sao: c.sao === true
+        m: mm6,
+        np: c.np === true, kh: c.kh === true, sao: c.sao === true,
+        sd: sd6
       });
     }
     out.scores.push(row);
@@ -1887,9 +2148,12 @@ function sanitizePayload(p){
     });
     out.dpHidden = out.dpHidden.slice(0, 12).sort(function(a, b){ return a - b; });
   }
+  /* 表彰式の進行ステップ（null=通常表示、0以上=発表済み段階数） */
+  out.ceremony = (typeof p.ceremony === "number" && isFinite(p.ceremony)) ? Math.max(0, Math.min(999, Math.floor(p.ceremony))) : null;
   return out;
 }
 function applyPayload(p){
+  if(typeof isCeremonyDemo === "function" && isCeremonyDemo()) return; // 表彰式デモ中は外部状態を取り込まない
   var sp = sanitizePayload(p);
   if(!sp) return;
   settingsMeta = {ver: sp.settingsVer, by: sp.settingsBy, at: sp.settingsAt, msg: sp.settingsMsg};
@@ -1908,6 +2172,7 @@ function applyPayload(p){
     state.medalPts = Object.assign({}, sp.medalPts);
     state.carryover = sp.carryover;
     state.dpHidden = sp.dpHidden.slice();
+    state.ceremonyStep = (sp.ceremony == null ? null : sp.ceremony);
     syncDiamondPts();
     // セットアップ画面の入力欄も合わせる
     var dEl = $("inDate"); if(dEl) dEl.value = state.date || "";
@@ -1922,6 +2187,8 @@ function applyPayload(p){
   } finally { applyingRemote = false; }
 }
 function rerenderCurrentView(){
+  /* FIX6（タブ表示制御）: 同期でスコアが消えて未完了に戻ったら、④⑤表示中でも入力画面へ戻す */
+  if(typeof enforceViewGate === "function" && enforceViewGate()) return;
   renderBand(); renderPlayers(); renderPars();
   if(currentView === "input") renderInput();
   else if(currentView === "card") renderCard();
@@ -1951,6 +2218,7 @@ function refreshDirty(){
   SETTINGS_KEYS.forEach(function(k){
     if(!cellEq(cur[k], base[k])) next[k] = JSON.parse(JSON.stringify(cur[k]));
   });
+  if(!cellEq(cur.ceremony, base.ceremony)) next["ceremony"] = cur.ceremony;
   dirtyMap = next;
 }
 function hasDirty(){ return Object.keys(dirtyMap).length > 0; }
@@ -1988,6 +2256,7 @@ function applyDirtyOnto(remote, includeSettings){
     SETTINGS_KEYS.forEach(function(k){
       if(k in dirtyMap) out[k] = JSON.parse(JSON.stringify(dirtyMap[k]));
     });
+    if("ceremony" in dirtyMap) out.ceremony = dirtyMap["ceremony"];
   }
   return out;
 }
@@ -2005,7 +2274,7 @@ function armWatchFrom(map){
   });
 }
 function isEmptyCell(c){
-  return !c || (c.s == null && c.p == null && c.m == null && !c.np && !c.kh && !c.sao);
+  return !c || (c.s == null && c.p == null && c.m == null && !c.np && !c.kh && !c.sao && !c.sd);
 }
 function checkWatch(remote){
   // 戻り値: 保存先から消えていたキー（載せ直しが必要なもの）
@@ -2230,6 +2499,7 @@ function forceRepublish(){
   });
 }
 function pushRoom(){
+  if(typeof isCeremonyDemo === "function" && isCeremonyDemo()) return; // 表彰式デモ中は同期しない
   if(!roomId) return;
   if(settingsUnlocked) return; // 設定の編集中は送信しない（「設定の変更を確定する」でまとめて送る）
   if(pushing){ pendingPush = true; return; }
@@ -2317,6 +2587,56 @@ window.addEventListener("online", function(){ if(roomId){ pollRoom(); pushRoom()
 window.addEventListener("offline", function(){ if(roomId) setSyncStatus("オフライン：この端末で入力を続けられます（復帰後に自動で同期します）", "off"); });
 document.addEventListener("focusout", function(){ if(pendingRemote && roomId) setTimeout(pollRoom, 300); });
 
+/* ---------- 参加リンクのQRコード ----------
+   FIX6_20261204（追加要件）: ルーム画面に参加リンク全体のQRコードを表示する。
+   生成はクライアント側のみ（CDNの軽量ライブラリ qrcode-generator を動的読み込み）。
+   読み込みや生成に失敗した場合は QR を出さないだけで、リンク共有・コード参加など
+   従来の導線と同期には一切影響しない。 */
+var QR_LIB_URLS = [
+  "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js",
+  "https://unpkg.com/qrcode-generator@1.4.4/qrcode.min.js"
+];
+var qrLibPromise = null;
+function loadQrLib(){
+  if(window.qrcode) return Promise.resolve();
+  if(qrLibPromise) return qrLibPromise;
+  qrLibPromise = new Promise(function(resolve, reject){
+    var i = 0;
+    (function next(){
+      if(window.qrcode) return resolve();
+      if(i >= QR_LIB_URLS.length) return reject(new Error("qr lib load failed"));
+      var sc = document.createElement("script");
+      sc.src = QR_LIB_URLS[i++];
+      sc.onload = function(){ if(window.qrcode) resolve(); else next(); };
+      sc.onerror = function(){ next(); };
+      (document.head || document.body).appendChild(sc);
+    })();
+  });
+  qrLibPromise.catch(function(){ qrLibPromise = null; });
+  return qrLibPromise;
+}
+function renderRoomQr(){
+  var box = $("roomQrBox"), holder = $("roomQrImg");
+  if(!box || !holder) return;
+  if(!roomId){ box.style.display = "none"; box.setAttribute("data-code", ""); holder.innerHTML = ""; return; }
+  if(box.getAttribute("data-code") === roomId && holder.innerHTML){ box.style.display = ""; return; }
+  box.setAttribute("data-code", roomId);
+  var code = roomId;
+  loadQrLib().then(function(){
+    if(roomId !== code) return;
+    try {
+      var url = location.href.split("#")[0] + "#r=" + code;
+      var qr = qrcode(0, "M");
+      qr.addData(url);
+      qr.make();
+      holder.innerHTML = qr.createSvgTag(5, 8);
+      var svg = holder.querySelector("svg");
+      if(svg){ svg.style.width = "180px"; svg.style.height = "180px"; }
+      box.style.display = "";
+    } catch(e){ box.style.display = "none"; }
+  }).catch(function(){ box.style.display = "none"; });
+}
+
 /* ---------- ルームUI ---------- */
 function renderRoomUI(){
   var solo = $("roomSoloUI"), act = $("roomActiveUI");
@@ -2330,6 +2650,7 @@ function renderRoomUI(){
     setSyncStatus("単独モード（ルーム未参加）", "");
     document.querySelectorAll(".sync-status-text").forEach(function(el){ el.textContent = "単独モード（ルーム未参加）"; });
   }
+  renderRoomQr();
   rebuildMySelects();
 }
 function rebuildMySelects(){
@@ -2567,8 +2888,7 @@ var _renderBandSync = renderBand;
 renderBand = function(){ _renderBandSync(); syncDirtySoon(); };
 var _renderResultSoftSync = renderResultSoft;
 renderResultSoft = function(){ _renderResultSoftSync(); syncDirtySoon(); };
-var _renderDpNavSync = renderDpNav;
-renderDpNav = function(){ _renderDpNavSync(); syncDirtySoon(); };
+/* FIX6（DP秘匿）: 隠しホールの手選びUI（renderDpNav）は廃止したため、その同期ラッパーも削除した */
 document.addEventListener("input", function(e){
   if(e.target && e.target.classList && (e.target.classList.contains("hcIn") || e.target.classList.contains("nmIn"))) syncDirtySoon();
 });

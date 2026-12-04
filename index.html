@@ -357,11 +357,7 @@ body{background:#fff}
 <div class="btn-row" style="margin-top:0">
 <button class="btn primary" id="btnCreateRoom" style="flex:1">ルームを作る（連動を開始）</button>
 </div>
-<label class="fl">参加コードで入る（リンクが開けない場合）</label>
-<div class="row">
-<input type="text" id="inJoinCode" placeholder="ルームコードを入力" autocomplete="off">
-<button class="btn" id="btnJoinRoom" style="flex:none;padding:10px 20px">入る</button>
-</div>
+<!-- FIX10_20261204（Dai 16:07）: ルームコードの手入力欄は廃止。入室は参加リンク（#r=コード）とQRコードのみ -->
 </div>
 <div id="roomActiveUI" style="display:none">
 <div class="room-code-box">ルームコード　<b id="roomCodeText"></b></div>
@@ -375,7 +371,7 @@ body{background:#fff}
 <div id="roomQrImg" style="display:inline-block;background:#fff;padding:10px;border-radius:10px;line-height:0"></div>
 <p class="hint" style="margin:6px 0 0">このQRコードをスマホのカメラで読み取ると、そのままこのルームに入れます</p>
 </div>
-<p class="hint">参加の手順：①上の「参加リンクを送る」ボタンで全員にリンクを送る（その場にいる人にはQRコードを見せても参加できます）　②リンクを開いた人は自動でこのルームに入ります（コード入力は不要です）。リンクが開けない場合だけ、ルームコードを伝えて「参加コード」欄に入力してもらってください。</p>
+<p class="hint">参加の手順：①上の「参加リンクを送る」ボタンで全員にリンクを送る（その場にいる人にはQRコードを見せても参加できます）　②リンクを開いた人は自動でこのルームに入ります。</p>
 <label class="fl">あなたは誰ですか？（自分の名前を選んでください）</label>
 <select id="myPiSelect"></select>
 <p class="hint">自分の名前を選ぶと、スコア入力の画面が「自分のスコアだけを大きく入力する画面」になります。全員の入力は「全員表示に戻す」ボタンや各タブでいつでも見られ、他の人の分を入力・修正することもできます（スコアキーパー役）。名前は上のプレイヤー設定で変更できます。</p>
@@ -3204,8 +3200,8 @@ $("btnApplySettings2").addEventListener("click", finalizeSettingsChange);
 $("btnParPreset").addEventListener("click", applyParPreset);
 $("settingsNoticeClose").addEventListener("click", function(){ $("settingsNotice").classList.remove("show"); });
 $("btnShareLink").addEventListener("click", shareRoomLink);
-$("btnJoinRoom").addEventListener("click", function(){ joinRoom($("inJoinCode").value, false); });
-$("inJoinCode").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); joinRoom(this.value, false); } });
+/* FIX10_20261204（Dai 16:07）: ルームコードの手入力（btnJoinRoom／inJoinCode）は廃止。
+   入室は参加リンク（#r=コード）とQRコードのみとし、joinRoom はハッシュ自動参加でのみ使う。 */
 $("btnLeaveRoom").addEventListener("click", leaveRoom);
 $("btnSyncNow").addEventListener("click", function(){ pollRoom(); pushRoom(); toast("最新の状態を確認しています"); });
 $("btnCopyCode").addEventListener("click", function(){ copyTextGeneric(roomId, "ルームコードをコピーしました"); });

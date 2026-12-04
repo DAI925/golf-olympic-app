@@ -78,6 +78,35 @@ nav.tabs button.gated{opacity:.42}
 .ceremony-gold{background:linear-gradient(135deg,#fff7d6,#ffe98a);border-color:#d9a83c}
 .ceremony-silver{background:linear-gradient(135deg,#ffffff,#e3e8ec);border-color:#aebac2}
 .ceremony-bronze{background:linear-gradient(135deg,#fdeedd,#f3c79b);border-color:#cd7f32}
+/* 表彰式の内訳表示（FIX9_20261204・Dai 15:37）: 順位発表ではグロス・HC・ネット、
+   オリンピック発表では点数と内訳を、その人の分だけ名前の下に出す */
+.ceremony-detail{font-size:17px;font-weight:800;margin-top:8px;line-height:1.5}
+.ceremony-detail small{display:block;font-size:13.5px;font-weight:700;color:var(--ink2);margin-top:2px}
+/* 表彰式の全画面表示（FIX9_20261204・Dai 15:37/15:38）: 表彰式モード中は
+   アプリのヘッダー（.band）とタブを隠し、表彰式カードを画面全体に固定表示する。
+   カードと文字（名前・順位・金額）は画面いっぱいに大きくし、遠くからでも
+   読める大きさにする。余白や他要素で小さくならないよう、カード内は
+   ステージが残り全体を占める形にする。本番・デモとも同じ（同じ描画を通る）。 */
+body.ceremony-full .band,body.ceremony-full nav.tabs{display:none!important}
+body.ceremony-full .wrap{max-width:none;padding:0}
+body.ceremony-full section.view{padding-top:0}
+body.ceremony-full #ceremonyCard{position:fixed;inset:0;z-index:150;margin:0;border:0;border-radius:0;overflow-y:auto;display:flex;flex-direction:column;justify-content:center;padding:18px 14px calc(18px + env(safe-area-inset-bottom,0px))}
+body.ceremony-full .ceremony-stage{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;margin:0;border:0;padding:8px 2px}
+body.ceremony-full .ceremony-label{font-size:clamp(21px,6.4vw,38px);margin-bottom:10px}
+body.ceremony-full .ceremony-big{font-size:clamp(46px,12.5vw,120px);line-height:1.22}
+body.ceremony-full .ceremony-medal{width:clamp(96px,27vw,180px);height:auto;margin:4px auto 10px}
+body.ceremony-full .ceremony-wait{font-size:clamp(30px,9vw,68px);padding:10px 0}
+body.ceremony-full .ceremony-detail{font-size:clamp(19px,5.6vw,36px);margin-top:16px}
+body.ceremony-full .ceremony-detail small{font-size:clamp(14px,4.4vw,26px)}
+body.ceremony-full .ceremony-settle-name{font-size:clamp(38px,10.5vw,92px)}
+body.ceremony-full .ceremony-settle-arrow{font-size:clamp(38px,10vw,76px)}
+body.ceremony-full .ceremony-settle-amt{font-size:clamp(58px,16vw,140px)}
+body.ceremony-full .ceremony-settle-amt small{font-size:clamp(24px,6.5vw,48px)}
+body.ceremony-full .ceremony-table{font-size:clamp(15px,4.6vw,27px)}
+body.ceremony-full .ceremony-table th{font-size:clamp(12px,3.8vw,21px)}
+body.ceremony-full .ceremony-table th,body.ceremony-full .ceremony-table td{padding:10px 7px}
+body.ceremony-full #ceremonyCard .btn-row{flex:none}
+body.ceremony-full #ceremonyCard .btn{font-size:19px;padding:15px 10px}
 .confetti-piece{position:fixed;top:-4vh;width:9px;height:15px;z-index:999;pointer-events:none;border-radius:2px;animation-name:confettiFall;animation-timing-function:linear;animation-fill-mode:forwards}
 @keyframes confettiFall{to{transform:translateY(112vh) rotate(680deg)}}
 @media (prefers-color-scheme: dark){nav.tabs button.on{color:#7cc793}}
@@ -498,7 +527,7 @@ body{background:#fff}
 
 <!-- ============ RESULT ============ -->
 <section class="view" id="view-result">
-<h2 class="sec"><span class="no">5</span>順位表</h2>
+<h2 class="sec" id="secHead5"><span class="no">5</span>順位表</h2>
 <div class="card" id="ceremonyCard" style="display:none"></div>
 <div class="card" id="rankCard"></div>
 
@@ -935,6 +964,9 @@ return false;
 function showView(v){
 if(viewGateLocked(v)){ toast(GATE_MSG); return; }
 currentView=v;
+/* FIX9_20261204: 表彰式の全画面表示は⑤の画面だけのもの。他の画面へ移るときは
+   外す（デモ終了時の復帰や、同期で入力画面へ戻された場合に全画面が残らないように）。 */
+if(v!=="result") document.body.classList.remove("ceremony-full");
 document.querySelectorAll("nav.tabs button").forEach(function(b){ b.classList.toggle("on", b.dataset.view===v);});
 document.querySelectorAll("section.view").forEach(function(s){ s.classList.toggle("on", s.id==="view-"+v);});
 if(v==="input") renderInput();
@@ -1435,8 +1467,10 @@ var stages=[];
 if(state.method==="dp") stages.push({type:"dp"});
 var ranks=rankings().filter(function(r){ return r.complete; });
 ranks.slice().sort(function(a,b){ return b.rank-a.rank; }).forEach(function(r){ stages.push({type:"rank", pi:r.pi, rank:r.rank}); });
-/* FIX7_20261204（追加指示・Dai 15:17）: 順位・オリンピックとも、発表中は名前だけを
-   大きく出し、1位まで発表し終えた時点で全体の一覧（内訳つき）を出す。 */
+/* FIX7_20261204（追加指示・Dai 15:17）: 順位・オリンピックとも、発表は1人ずつ進み、
+   1位まで発表し終えた時点で全体の一覧（内訳つき）を出す。
+   FIX9_20261204（Dai 15:37）: 発表中の表示は「その人の分だけ」の原則は維持しつつ、
+   順位はグロス・HC・ネット、オリンピックは点数と内訳もその人の分を出す。 */
 if(ranks.length) stages.push({type:"rankAll"});
 var ops=state.players.map(function(p,pi){ return {pi:pi, pts:olympicPoints(pi).total}; });
 var sorted=ops.slice().sort(function(a,b){ return (b.pts-a.pts)||(a.pi-b.pi); });
@@ -1555,6 +1589,19 @@ return '<svg class="'+(cls||"ceremony-medal")+'" viewBox="0 0 64 64" aria-hidden
 +'<circle cx="32" cy="41" r="10.5" fill="none" stroke="'+cols[1]+'" stroke-width="1.6" opacity=".65"/>'
 +'<text x="32" y="47" text-anchor="middle" font-size="14" font-weight="900" fill="rgba(0,0,0,.5)">'+rank+'</text></svg>';
 }
+/* FIX9_20261204（Dai 15:37）: オリンピックの内訳表記は、全体一覧（olyAll）と
+   個別発表（olympic）で同じものを使うため、共通の組み立てに切り出した。 */
+function olyPartsOf(op){
+var parts = MEDALS.filter(function(m){return op.counts[m.key]>0;}).map(function(m){ return m.name+"×"+op.counts[m.key];});
+if(op.eagle>0) parts.push("イーグル×"+op.eagle);
+if(op.birdie>0) parts.push("バーディー×"+op.birdie);
+if(op.nearpinHoles>0) parts.push("ニアピン（"+fmtPts(op.nearpinPts)+"点）");
+if(op.sand>0) parts.push("砂×"+op.sand);
+if(op.keshi>0) parts.push("消し×"+op.keshi);
+if(op.saoWin>0) parts.push("サオ成功×"+op.saoWin);
+if(op.saoLose>0) parts.push("サオ失敗×"+op.saoLose);
+return parts;
+}
 function ceremonyStageHtml(st, animate){
 var cls="ceremony-stage"+(animate? " ceremony-new":"");
 if(st.type==="dp"){
@@ -1566,11 +1613,16 @@ if(st.type==="rank"){
 var r=null; rankings().forEach(function(x){ if(x.pi===st.pi) r=x; });
 if(!r) return "";
 var medalCls = st.rank===1? " ceremony-gold": st.rank===2? " ceremony-silver": st.rank===3? " ceremony-bronze":"";
-/* FIX7（追加指示）: 発表中は名前だけ。内訳は1位の後の一覧（rankAll）で出す。
-   上位3つは「優勝／準優勝／第3位」＋メダルのイラストで表記する */
+/* FIX7（追加指示）: 上位3つは「優勝／準優勝／第3位」＋メダルのイラストで表記する。
+   FIX9_20261204（Dai 15:37）: 発表でも、その人のグロス・HC・ネットの内訳を
+   名前の下に出す（出すのはその人の分だけ。他の人の結果は出さない）。
+   グロス方式ではHC・ネットは出さない。 */
+var det9 = "グロス "+r.gross;
+if(state.method!=="gross") det9 += "　HC "+fmtPts(r.hd)+"　ネット "+fmtPts(r.net);
 return '<div class="'+cls+medalCls+'"><div class="ceremony-label">'+rankLabel(st.rank)+'</div>'
 +medalSvg(st.rank)
-+'<div class="ceremony-big">'+esc(r.name)+'</div></div>';
++'<div class="ceremony-big">'+esc(r.name)+'</div>'
++'<div class="ceremony-detail">'+det9+'</div></div>';
 }
 if(st.type==="rankAll"){
 var rows=rankings().filter(function(x){ return x.complete; }).sort(function(a,b){ return a.rank-b.rank; });
@@ -1583,11 +1635,15 @@ return rh+'</table></div>';
 }
 if(st.type==="olympic"){
 var medalCls2 = st.orank===1? " ceremony-gold": st.orank===2? " ceremony-silver": st.orank===3? " ceremony-bronze":"";
-/* FIX7（追加指示）: 発表中は名前だけ。点数と内訳は1位の後の一覧（olyAll）で出す。
-   上位3つは「優勝／準優勝／第3位」＋メダルのイラストで表記する */
+/* FIX7（追加指示）: 上位3つは「優勝／準優勝／第3位」＋メダルのイラストで表記する。
+   FIX9_20261204（Dai 15:37）: 発表でも、その人の点数（合計と内訳）を名前の下に
+   出す（出すのはその人の分だけ）。内訳の表記は全体一覧（olyAll）と同じ。 */
+var op9=olympicPoints(st.pi);
+var parts9=olyPartsOf(op9);
 return '<div class="'+cls+medalCls2+'"><div class="ceremony-label">オリンピック '+rankLabel(st.orank)+'</div>'
 +medalSvg(st.orank)
-+'<div class="ceremony-big">'+esc(state.players[st.pi].name)+'</div></div>';
++'<div class="ceremony-big">'+esc(state.players[st.pi].name)+'</div>'
++'<div class="ceremony-detail">'+fmtPts(op9.total)+'点'+(parts9.length? '<small>'+esc(parts9.join(" "))+'</small>':"")+'</div></div>';
 }
 if(st.type==="olyAll"){
 var oops=state.players.map(function(p,pi){ return {pi:pi, op:olympicPoints(pi)}; });
@@ -1595,14 +1651,7 @@ oops.sort(function(a,b){ return (b.op.total-a.op.total)||(a.pi-b.pi); });
 var oh='<div class="'+cls+'"><table class="ceremony-table"><tr><th>順位</th><th style="text-align:left">名前</th><th>点数</th><th style="text-align:left">内訳</th></tr>';
 oops.forEach(function(o,i){
 var op=o.op;
-var parts = MEDALS.filter(function(m){return op.counts[m.key]>0;}).map(function(m){ return m.name+"×"+op.counts[m.key];});
-if(op.eagle>0) parts.push("イーグル×"+op.eagle);
-if(op.birdie>0) parts.push("バーディー×"+op.birdie);
-if(op.nearpinHoles>0) parts.push("ニアピン（"+fmtPts(op.nearpinPts)+"点）");
-if(op.sand>0) parts.push("砂×"+op.sand);
-if(op.keshi>0) parts.push("消し×"+op.keshi);
-if(op.saoWin>0) parts.push("サオ成功×"+op.saoWin);
-if(op.saoLose>0) parts.push("サオ失敗×"+op.saoLose);
+var parts = olyPartsOf(op);
 oh+='<tr'+(i===0? ' class="ceremony-top"':"")+'><td>'+medalSvg(i+1,"ceremony-medal-sm")+rankLabel(i+1)+'</td><td style="text-align:left">'+esc(state.players[o.pi].name)+'</td><td><b>'+fmtPts(op.total)+'点</b></td><td style="text-align:left">'+esc(parts.join(" "))+'</td></tr>';
 });
 return oh+'</table></div>';
@@ -1623,7 +1672,11 @@ return "";
 }
 function renderCeremony(){
 var card=$("ceremonyCard"); if(!card) return;
-var ids=["rankCard","dpCard","olymCard","resultSettingsCard","shareCard","secHead6","secHead7"];
+/* FIX9_20261204（Dai 15:37/15:38）: 表彰式モード中は body に ceremony-full を付け、
+   アプリのヘッダー・タブを隠して表彰式カードだけを全画面・大きな文字で映す。
+   モードでないときは外して通常画面に戻す。「5 順位表」の見出しも対象に含める。 */
+document.body.classList.toggle("ceremony-full", ceremonyActive());
+var ids=["rankCard","dpCard","olymCard","resultSettingsCard","shareCard","secHead5","secHead6","secHead7"];
 if(!ceremonyActive()){
 card.style.display="";
 card.innerHTML='<label class="fl" style="margin-top:0">表彰式モード</label>'
@@ -1706,6 +1759,7 @@ if(viewGateLocked("result")){
 var rc0=$("rankCard"); if(rc0) rc0.innerHTML='<p class="hint" style="margin:0">'+GATE_MSG+'</p>';
 var dc0=$("dpCard"); if(dc0){ dc0.style.display="none"; dc0.innerHTML=""; }
 var cc0=$("ceremonyCard"); if(cc0){ cc0.style.display="none"; cc0.innerHTML=""; }
+document.body.classList.remove("ceremony-full"); /* FIX9: ゲートで閉じるときは全画面も解除 */
 return;
 }
 /* 表彰式モード中は、発表済みの段階だけを表示する（通常の一覧は出さない） */

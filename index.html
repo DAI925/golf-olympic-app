@@ -70,6 +70,9 @@ nav.tabs button.gated{opacity:.42}
 .ceremony-table th{color:var(--ink2);font-size:13px}
 .ceremony-table tr:last-child td{border-bottom:0}
 .ceremony-table tr.ceremony-top td{background:#fff3bf;font-weight:800}
+/* 表彰式のメダル（FIX7追加指示）: アプリ内SVGで描く軽いイラスト（外部画像なし） */
+.ceremony-medal{width:56px;height:56px;display:block;margin:2px auto 6px}
+.ceremony-medal-sm{width:22px;height:22px;vertical-align:-6px;margin-right:4px}
 .ceremony-new{animation:ceremonyIn .8s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes ceremonyIn{0%{opacity:0;transform:scale(.5)}100%{opacity:1;transform:scale(1)}}
 .ceremony-gold{background:linear-gradient(135deg,#fff7d6,#ffe98a);border-color:#d9a83c}
@@ -1489,6 +1492,20 @@ document.body.appendChild(d);
 }
 }catch(e){}
 }
+/* FIX7_20261204（追加指示・Dai 15:19）: 表彰式の上位3つは順位番号ではなく
+   「優勝」「準優勝」「第3位」と表記し、金・銀・銅のメダル（アプリ内SVG）を付ける。
+   4位以下は従来どおり「第N位」でメダルなし。発表画面と全体一覧の両方に適用する。 */
+function rankLabel(rank){ return rank===1? "優勝" : rank===2? "準優勝" : "第"+rank+"位"; }
+function medalSvg(rank, cls){
+if(rank!==1 && rank!==2 && rank!==3) return "";
+var cols = rank===1? ["#f2c230","#d9a83c"] : rank===2? ["#d7dde3","#aebac2"] : ["#e0a172","#cd7f32"];
+return '<svg class="'+(cls||"ceremony-medal")+'" viewBox="0 0 64 64" aria-hidden="true">'
++'<path d="M23 2 L32 24 L26.5 24 L17 2 Z" fill="#3b6fd4"/>'
++'<path d="M41 2 L47 2 L37.5 24 L32 24 Z" fill="#e05252"/>'
++'<circle cx="32" cy="41" r="16" fill="'+cols[0]+'" stroke="'+cols[1]+'" stroke-width="3"/>'
++'<circle cx="32" cy="41" r="10.5" fill="none" stroke="'+cols[1]+'" stroke-width="1.6" opacity=".65"/>'
++'<text x="32" y="47" text-anchor="middle" font-size="14" font-weight="900" fill="rgba(0,0,0,.5)">'+rank+'</text></svg>';
+}
 function ceremonyStageHtml(st, animate){
 var cls="ceremony-stage"+(animate? " ceremony-new":"");
 if(st.type==="dp"){
@@ -1500,22 +1517,26 @@ if(st.type==="rank"){
 var r=null; rankings().forEach(function(x){ if(x.pi===st.pi) r=x; });
 if(!r) return "";
 var medalCls = st.rank===1? " ceremony-gold": st.rank===2? " ceremony-silver": st.rank===3? " ceremony-bronze":"";
-/* FIX7（追加指示）: 発表中は名前だけ。内訳は1位の後の一覧（rankAll）で出す */
-return '<div class="'+cls+medalCls+'"><div class="ceremony-label">第'+st.rank+'位</div>'
+/* FIX7（追加指示）: 発表中は名前だけ。内訳は1位の後の一覧（rankAll）で出す。
+   上位3つは「優勝／準優勝／第3位」＋メダルのイラストで表記する */
+return '<div class="'+cls+medalCls+'"><div class="ceremony-label">'+rankLabel(st.rank)+'</div>'
++medalSvg(st.rank)
 +'<div class="ceremony-big">'+esc(r.name)+'</div></div>';
 }
 if(st.type==="rankAll"){
 var rows=rankings().filter(function(x){ return x.complete; }).sort(function(a,b){ return a.rank-b.rank; });
 var rh='<div class="'+cls+'"><div class="ceremony-label">順位一覧</div><table class="ceremony-table"><tr><th>順位</th><th style="text-align:left">名前</th><th>グロス</th>'+(state.method==="gross"? "" : "<th>ハンデ</th>")+'<th>ネット</th></tr>';
 rows.forEach(function(x){
-rh+='<tr'+(x.rank===1? ' class="ceremony-top"':"")+'><td>'+x.rank+'位</td><td style="text-align:left">'+esc(x.name)+'</td><td>'+x.gross+'</td>'+(state.method==="gross"? "" : '<td>'+x.hd+'</td>')+'<td><b>'+x.net+'</b></td></tr>';
+rh+='<tr'+(x.rank===1? ' class="ceremony-top"':"")+'><td>'+medalSvg(x.rank,"ceremony-medal-sm")+rankLabel(x.rank)+'</td><td style="text-align:left">'+esc(x.name)+'</td><td>'+x.gross+'</td>'+(state.method==="gross"? "" : '<td>'+x.hd+'</td>')+'<td><b>'+x.net+'</b></td></tr>';
 });
 return rh+'</table></div>';
 }
 if(st.type==="olympic"){
 var medalCls2 = st.orank===1? " ceremony-gold": st.orank===2? " ceremony-silver": st.orank===3? " ceremony-bronze":"";
-/* FIX7（追加指示）: 発表中は名前だけ。点数と内訳は1位の後の一覧（olyAll）で出す */
-return '<div class="'+cls+medalCls2+'"><div class="ceremony-label">オリンピック 第'+st.orank+'位</div>'
+/* FIX7（追加指示）: 発表中は名前だけ。点数と内訳は1位の後の一覧（olyAll）で出す。
+   上位3つは「優勝／準優勝／第3位」＋メダルのイラストで表記する */
+return '<div class="'+cls+medalCls2+'"><div class="ceremony-label">オリンピック '+rankLabel(st.orank)+'</div>'
++medalSvg(st.orank)
 +'<div class="ceremony-big">'+esc(state.players[st.pi].name)+'</div></div>';
 }
 if(st.type==="olyAll"){
@@ -1532,7 +1553,7 @@ if(op.sand>0) parts.push("砂×"+op.sand);
 if(op.keshi>0) parts.push("消し×"+op.keshi);
 if(op.saoWin>0) parts.push("サオ成功×"+op.saoWin);
 if(op.saoLose>0) parts.push("サオ失敗×"+op.saoLose);
-oh+='<tr'+(i===0? ' class="ceremony-top"':"")+'><td>'+(i+1)+'位</td><td style="text-align:left">'+esc(state.players[o.pi].name)+'</td><td><b>'+fmtPts(op.total)+'点</b></td><td style="text-align:left">'+esc(parts.join(" "))+'</td></tr>';
+oh+='<tr'+(i===0? ' class="ceremony-top"':"")+'><td>'+medalSvg(i+1,"ceremony-medal-sm")+rankLabel(i+1)+'</td><td style="text-align:left">'+esc(state.players[o.pi].name)+'</td><td><b>'+fmtPts(op.total)+'点</b></td><td style="text-align:left">'+esc(parts.join(" "))+'</td></tr>';
 });
 return oh+'</table></div>';
 }

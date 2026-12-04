@@ -371,6 +371,19 @@ body{background:#fff}
 <div id="roomQrImg" style="display:inline-block;background:#fff;padding:10px;border-radius:10px;line-height:0"></div>
 <p class="hint" style="margin:6px 0 0">このQRコードをスマホのカメラで読み取ると、そのままこのルームに入れます</p>
 </div>
+<!-- FIX11_20261204: 管理者専用リンク（管理者の画面にだけ表示する。参加リンク・QRは従来どおりキーなし） -->
+<div id="roomAdminBox" style="display:none;margin-top:10px">
+<div class="room-code-box" style="background:#fff7d6">管理者リンク（あなた専用）<br><b id="roomAdminUrlText" style="word-break:break-all;font-size:12px"></b></div>
+<div class="btn-row" style="margin-top:0">
+<button class="btn small" id="btnCopyAdminLink" type="button">管理者リンクをコピー</button>
+<button class="btn small" id="btnShareAdminLink" type="button">管理者リンクを送る</button>
+</div>
+<p class="hint">このリンクから入った端末だけが、表彰式の進行と設定の変更ができます。参加者には渡さないでください（上の参加リンクとQRは、従来どおり参加用です）。</p>
+</div>
+<div id="roomIssueKeyBox" style="display:none;margin-top:10px">
+<p class="hint" style="margin-top:0">このルームには管理者キーがまだ発行されていません。発行すると、この端末が管理者になり、管理者専用リンクが使えるようになります（発行後は、参加者は表彰式の進行と設定変更ができなくなります）。</p>
+<div class="btn-row" style="margin-top:0"><button class="btn small" id="btnIssueAdminKey" type="button">管理者キーを発行する</button></div>
+</div>
 <p class="hint">参加の手順：①上の「参加リンクを送る」ボタンで全員にリンクを送る（その場にいる人にはQRコードを見せても参加できます）　②リンクを開いた人は自動でこのルームに入ります。</p>
 <label class="fl">あなたは誰ですか？（自分の名前を選んでください）</label>
 <select id="myPiSelect"></select>
@@ -627,7 +640,10 @@ medalPts: {diamond:8, platinum:5, gold:4, silver:3, bronze:2, iron:1, sand:3, bi
 carryover: true,
 dpCap: 36,
 dpHidden: [],
-ceremonyStep: null
+ceremonyStep: null,
+/* FIX11_20261204: ルームの管理者キー（ルーム作成時に発行し、同期データに含めて保持する。
+   管理者リンク（#r=コード&a=キー）から入った端末だけが表彰式の進行と設定変更ができる） */
+adminKey: ""
 };
 function blankScores(n){ var a=[]; for(var i=0;i<n;i++){ var r=[]; for(var h=0;h<18;h++) r.push({s:null,p:null,m:null,np:false,kh:false,sao:false,sd:false}); a.push(r);} return a;}
 state.scores = blankScores(state.players.length);
@@ -668,10 +684,27 @@ function roundStarted(){
 return state.scores.some(function(row){ return row.some(function(c){ return c.s!=null||c.p!=null||c.m||c.np||c.kh||c.sao||c.sd; }); });
 }
 var settingsUnlocked = false; // ラウンド開始後の設定変更フローで一時的に解除された状態（連動スクリプトが操作）
-function settingsLocked(){ return roundStarted() && !settingsUnlocked; }
+function settingsLocked(){
+/* FIX11_20261204: 管理者キーのあるルームでは、参加者端末は設定を変更できない（常時ロック） */
+if(typeof isRoomAdmin === "function" && !isRoomAdmin()) return true;
+return roundStarted() && !settingsUnlocked;
+}
+/* FIX11_20261204: ロック理由に応じた案内文（参加者端末とラウンド開始後で出し分ける） */
+function settingsLockToast(){
+if(typeof isRoomAdmin === "function" && !isRoomAdmin()) return "このルームでは、設定の変更は管理者のみ可能です";
+return "ラウンド開始後は設定がロックされています。「設定を変更する」ボタンから変更してください";
+}
 function refreshLockNotes(){
 var locked=settingsLocked();
-["lockNoteSetup","lockNoteResult"].forEach(function(id){ var el=$(id); if(el) el.style.display = locked? "": "none"; });
+/* FIX11_20261204: 参加者端末ではロック理由の文言を切り替え、ラウンド情報の入力欄も無効化する */
+var pBlocked = (typeof isRoomAdmin === "function" && !isRoomAdmin());
+["lockNoteSetup","lockNoteResult"].forEach(function(id){
+var el=$(id); if(!el) return;
+el.style.display = locked? "": "none";
+if(!el.getAttribute("data-orig")) el.setAttribute("data-orig", el.textContent);
+el.textContent = pBlocked ? "このルームでは、設定の変更は管理者のみ可能です。" : el.getAttribute("data-orig");
+});
+["inDate","inCourse","inTitle","inStart"].forEach(function(id){ var el=$(id); if(el) el.disabled = pBlocked; });
 ["segMethod","segCurrency","segCarry"].forEach(function(id){ var seg=$(id); if(seg) seg.querySelectorAll("button").forEach(function(b){ b.disabled=locked; }); });
 var iy=$("inYen"); if(iy) iy.disabled=locked;
 var ru=$("inRoundUnit"); if(ru) ru.disabled=locked;
@@ -979,10 +1012,11 @@ b.addEventListener("click", function(){ showView(b.dataset.view);});
 /* ================= Setup rendering ================= */
 function todayStr(){ var d=new Date(); var m=("0"+(d.getMonth()+1)).slice(-2), dd=("0"+d.getDate()).slice(-2); return d.getFullYear()+"-"+m+"-"+dd;}
 $("inDate").value = todayStr(); state.date = todayStr();
-$("inDate").addEventListener("change", function(){ state.date=this.value; refreshAutoTitle(); renderBand();});
-$("inCourse").addEventListener("input", function(){ state.course=this.value; refreshAutoTitle(); renderBand();});
-$("inStart").addEventListener("change", function(){ state.startTime=this.value; refreshAutoTitle(); renderBand();});
-$("inTitle").addEventListener("input", function(){ state.title=this.value; renderBand();});
+/* FIX11_20261204: 参加者端末ではラウンド情報も変更できない（入力欄は無効化し、念のため処理側でも戻す） */
+$("inDate").addEventListener("change", function(){ if(typeof isRoomAdmin === "function" && !isRoomAdmin()){ this.value=state.date||""; toast(settingsLockToast()); return; } state.date=this.value; refreshAutoTitle(); renderBand();});
+$("inCourse").addEventListener("input", function(){ if(typeof isRoomAdmin === "function" && !isRoomAdmin()){ this.value=state.course; return; } state.course=this.value; refreshAutoTitle(); renderBand();});
+$("inStart").addEventListener("change", function(){ if(typeof isRoomAdmin === "function" && !isRoomAdmin()){ this.value=state.startTime||""; toast(settingsLockToast()); return; } state.startTime=this.value; refreshAutoTitle(); renderBand();});
+$("inTitle").addEventListener("input", function(){ if(typeof isRoomAdmin === "function" && !isRoomAdmin()){ this.value=state.title; return; } state.title=this.value; renderBand();});
 /* コンペ名の既定値: 日付＋スタート時刻＋コース名（例「12月5日 07:17 ウィンザーパーク」）。
    管理者が手で直した場合はそちらを優先し、自動では上書きしない。 */
 var lastAutoTitle = "";
@@ -1013,7 +1047,7 @@ gross:"ハンデなし、グロススコアだけで順位を決めます。"
 };
 $("segMethod").querySelectorAll("button").forEach(function(b){
 b.addEventListener("click", function(){
-if(settingsLocked()){ toast("ラウンド開始後は設定がロックされています。「設定を変更する」ボタンから変更してください"); return;}
+if(settingsLocked()){ toast(settingsLockToast()); return;}
 state.method=b.dataset.m;
 $("segMethod").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x===b);});
 $("methodHint").textContent = METHOD_HINTS[state.method];
@@ -1025,12 +1059,13 @@ renderPlayers();
    同期される設定（SETTINGS_KEYS）として保存され、設定変更フローにも乗る。 */
 var inDpCapEl=$("inDpCap");
 if(inDpCapEl) inDpCapEl.addEventListener("change", function(){
-if(settingsLocked()){ toast("ラウンド開始後は設定がロックされています。「設定を変更する」ボタンから変更してください"); this.value=String(dpCapLimit()); return;}
+if(settingsLocked()){ toast(settingsLockToast()); this.value=String(dpCapLimit()); return;}
 var v=parseInt(this.value,10);
 state.dpCap=(v===40||v===48||v===0)? v : 36;
 });
 
 function setPlayerCount(n){
+if(typeof isRoomAdmin === "function" && !isRoomAdmin()){ toast(settingsLockToast()); return; } /* FIX11_20261204 */
 n=Math.max(2,Math.min(8,n));
 if(n<state.players.length){
 var losing=[];
@@ -1057,8 +1092,10 @@ renderPlayers(); renderBand();
 }
 function renderPlayers(){
 syncDiamondPts();
+/* FIX11_20261204: 参加者端末ではプレイヤー構成（人数・名前・削除）も変更できない */
+var pBlocked = (typeof isRoomAdmin === "function" && !isRoomAdmin());
 var segC=$("segCount");
-if(segC){ segC.querySelectorAll("button").forEach(function(b){ b.classList.toggle("on", +b.dataset.n===state.players.length); }); }
+if(segC){ segC.querySelectorAll("button").forEach(function(b){ b.classList.toggle("on", +b.dataset.n===state.players.length); b.disabled = pBlocked; }); }
 var dn=$("diamondNote");
 if(dn){ dn.textContent = state.players.length===5 ? "現在の設定：5人打ちのため ダイヤモンド＝8点、プラチナ＝5点 です。" : "現在の設定："+state.players.length+"名のため ダイヤモンド＝7点（通常）です。5名にするとダイヤモンド8点・プラチナ5点になります。"; }
 var box=$("playerList"); box.innerHTML="";
@@ -1068,9 +1105,9 @@ var hdcpHtml = state.method==="hdcp"
 ? '<div class="hc"><label class="fl">ハンデ</label><input type="number" step="0.1" inputmode="decimal" value="'+esc(p.hdcp)+'" data-pi="'+pi+'" class="hcIn"'+(settingsLocked()?' disabled style="opacity:.6"':"")+'></div>'
 : '<div class="hc"><label class="fl">ハンデ</label><input type="number" value="" placeholder="自動" disabled></div>';
 row.innerHTML =
-'<div class="nm"><label class="fl">プレイヤー'+(pi+1)+'</label><input type="text" value="'+esc(p.name)+'" data-pi="'+pi+'" class="nmIn" placeholder="名前"></div>'
+'<div class="nm"><label class="fl">プレイヤー'+(pi+1)+'</label><input type="text" value="'+esc(p.name)+'" data-pi="'+pi+'" class="nmIn" placeholder="名前"'+(pBlocked?' disabled style="opacity:.6"':"")+'></div>'
 + hdcpHtml +
-'<button class="btn danger del" data-pi="'+pi+'" title="削除">×</button>';
+'<button class="btn danger del" data-pi="'+pi+'" title="削除"'+(pBlocked?' disabled style="opacity:.5"':"")+'>×</button>';
 box.appendChild(row);
 });
 box.querySelectorAll(".nmIn").forEach(function(inp){
@@ -1082,6 +1119,7 @@ inp.addEventListener("change", function(){ var v=parseFloat(this.value); if(!isN
 });
 box.querySelectorAll(".del").forEach(function(btn){
 btn.addEventListener("click", function(){
+if(typeof isRoomAdmin === "function" && !isRoomAdmin()){ toast(settingsLockToast()); return; } /* FIX11_20261204 */
 if(state.players.length<=2){ toast("プレイヤーは2名以上必要です"); return;}
 var pi=+this.dataset.pi;
 function doDelete(){
@@ -1094,7 +1132,7 @@ askConfirm((state.players[pi].name||("プレイヤー"+(pi+1)))+" の入力済�
 } else doDelete();
 });
 });
-$("btnAddPlayer").disabled = state.players.length>=8;
+$("btnAddPlayer").disabled = state.players.length>=8 || pBlocked;
 refreshLockNotes();
 }
 if($("segCount")){
@@ -1103,6 +1141,7 @@ b.addEventListener("click", function(){ setPlayerCount(+b.dataset.n); });
 });
 }
 $("btnAddPlayer").addEventListener("click", function(){
+if(typeof isRoomAdmin === "function" && !isRoomAdmin()){ toast(settingsLockToast()); return; } /* FIX11_20261204 */
 if(state.players.length>=8) return;
 state.players.push({name:"プレイヤー"+(state.players.length+1), hdcp:0});
 var r=[]; for(var h=0;h<18;h++) r.push({s:null,p:null,m:null,np:false,kh:false,sao:false,sd:false});
@@ -1121,7 +1160,7 @@ c.innerHTML='<div class="hl">'+(h+1)+'番</div>';
 var b=document.createElement("button"); b.textContent=state.pars[h]; b.type="button";
 if(settingsLocked()) b.disabled=true;
 b.addEventListener("click", function(){
-if(settingsLocked()){ toast("ラウンド開始後は設定がロックされています。「設定を変更する」ボタンから変更してください"); return;}
+if(settingsLocked()){ toast(settingsLockToast()); return;}
 state.pars[h] = state.pars[h]>=5? 3: state.pars[h]+1;
 renderPars();
 });
@@ -1133,7 +1172,7 @@ build($("parOut"),0); build($("parIn"),9);
 $("parTotal").textContent = "OUT パー"+parHalf(0)+" ／ IN パー"+parHalf(9)+" ／ 合計 パー"+parTotal();
 refreshLockNotes();
 }
-$("btnParStd").addEventListener("click", function(){ if(settingsLocked()){ toast("ラウンド開始後は設定がロックされています。「設定を変更する」ボタンから変更してください"); return;} state.pars=STD_PAR.slice(); renderPars(); toast("標準のパー72に戻しました");});
+$("btnParStd").addEventListener("click", function(){ if(settingsLocked()){ toast(settingsLockToast()); return;} state.pars=STD_PAR.slice(); renderPars(); toast("標準のパー72に戻しました");});
 
 $("btnStart").addEventListener("click", function(){
 var namesOk = state.players.every(function(p){ return (p.name||"").trim()!=="";});
@@ -1458,6 +1497,14 @@ box.innerHTML=html;
    失敗しても発表の進行には影響しない。 */
 var ceremonySeenStep = -2; // この端末で最後に見たステップ（演出の発火判定用・同期しない）
 function ceremonyActive(){ return state.ceremonyStep !== null && state.ceremonyStep !== undefined; }
+/* FIX11_20261204: 表彰式の進行（開始・次へ・終了）は管理者のみ。参加者端末では
+   ボタンを出さず、発表を見るだけにする。デモは端末内だけの再生なので対象外。
+   単独モード・キー未発行のルームでは従来どおり全員が操作できる。 */
+function ceremonyControllable(){
+if(ceremonyDemo) return true;
+if(typeof isRoomAdmin !== "function") return true;
+return isRoomAdmin();
+}
 function ceremonyStages(){
 var stages=[];
 if(state.method==="dp") stages.push({type:"dp"});
@@ -1486,12 +1533,14 @@ try{ if(typeof refreshDirty==="function") refreshDirty(); }catch(e){}
 try{ if(typeof pushRoom==="function") pushRoom(); }catch(e){}
 }
 function startCeremony(){
+if(!ceremonyControllable()) return; /* FIX11_20261204: 進行は管理者のみ */
 if(!allScoresEntered()){ toast(GATE_MSG); return; }
 state.ceremonyStep=0;
 ceremonySync();
 renderResult();
 }
 function nextCeremony(){
+if(!ceremonyControllable()) return; /* FIX11_20261204: 進行は管理者のみ */
 if(!ceremonyActive()) return;
 var total=ceremonyStages().length;
 if(state.ceremonyStep<total) state.ceremonyStep++;
@@ -1500,6 +1549,7 @@ renderResult();
 }
 function endCeremony(){
 if(ceremonyDemo){ endDemoCeremony(); return; }
+if(!ceremonyControllable()) return; /* FIX11_20261204: 終了も管理者のみ */
 state.ceremonyStep=null;
 ceremonySync();
 renderResult();
@@ -1675,9 +1725,12 @@ document.body.classList.toggle("ceremony-full", ceremonyActive());
 var ids=["rankCard","dpCard","olymCard","resultSettingsCard","shareCard","secHead5","secHead6","secHead7"];
 if(!ceremonyActive()){
 card.style.display="";
+/* FIX11_20261204: 参加者端末では開始ボタンを出さず、管理者が進行する旨の案内だけを出す */
 card.innerHTML='<label class="fl" style="margin-top:0">表彰式モード</label>'
-+'<p class="hint" style="margin:0 0 8px">結果を1つずつ段階発表できます。発表の進行は全員の画面に同期され、進んだ分だけが表示されます。</p>'
++(ceremonyControllable()
+? '<p class="hint" style="margin:0 0 8px">結果を1つずつ段階発表できます。発表の進行は全員の画面に同期され、進んだ分だけが表示されます。</p>'
 +'<div class="btn-row" style="margin-top:0"><button class="btn primary" id="btnCeremonyStart" type="button" style="flex:1">表彰式をはじめる</button></div>'
+: '<p class="hint" style="margin:0 0 8px">表彰式の進行は管理者が行います。開始されると、発表がこの画面に表示されます（進んだ分だけが見えます）。</p>')
 +'<div class="btn-row"><button class="btn" id="btnCeremonyDemo2" type="button" style="flex:1">表彰式デモを見る（見本データ）</button></div>';
 var b=$("btnCeremonyStart"); if(b) b.addEventListener("click", startCeremony);
 var b2=$("btnCeremonyDemo2"); if(b2) b2.addEventListener("click", startDemoCeremony);
@@ -1700,9 +1753,12 @@ html+='<div class="ceremony-wait">表彰式が始まります</div>';
 else{
 html+=ceremonyStageHtml(stages[step-1], isNew);
 }
+/* FIX11_20261204: 進行ボタン（次へ・終える）は管理者の画面にだけ出す。参加者は発表を見るだけ */
+if(ceremonyControllable()){
 html+='<div class="btn-row" style="margin-top:14px">';
 if(step<stages.length) html+='<button class="btn primary" id="btnCeremonyNext" type="button" style="flex:1">次の発表へ</button>';
 html+='<button class="btn" id="btnCeremonyEnd" type="button" style="flex:1">'+(ceremonyDemo? "デモを終える":"表彰式を終える")+'</button></div>';
+}
 card.innerHTML=html;
 var nb=$("btnCeremonyNext"); if(nb) nb.addEventListener("click", nextCeremony);
 var eb=$("btnCeremonyEnd"); if(eb) eb.addEventListener("click", endCeremony);
@@ -1849,7 +1905,7 @@ buildShareText();
 }
 $("segCarry").querySelectorAll("button").forEach(function(b){
 b.addEventListener("click", function(){
-if(settingsLocked()){ toast("ラウンド開始後は設定がロックされています。「設定を変更する」ボタンから変更してください"); return;}
+if(settingsLocked()){ toast(settingsLockToast()); return;}
 state.carryover = b.dataset.c==="on";
 $("segCarry").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x===b);});
 renderResultSoft();
@@ -1857,7 +1913,7 @@ renderResultSoft();
 });
 $("segCurrency").querySelectorAll("button").forEach(function(b){
 b.addEventListener("click", function(){
-if(settingsLocked()){ toast("ラウンド開始後は設定がロックされています。「設定を変更する」ボタンから変更してください"); return;}
+if(settingsLocked()){ toast(settingsLockToast()); return;}
 state.currency=b.dataset.cur;
 $("segCurrency").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x===b);});
 $("yenLabel").textContent="1点あたりの金額（"+curUnit()+"）";
@@ -1966,6 +2022,66 @@ var pushing = false, pendingPush = false, applyingRemote = false;
 var pendingRemote = null, dirtyTimer = null, everConnected = false;
 var clientId = Math.random().toString(36).slice(2, 8);
 var dirtyMap = {};          // 未送信の変更（basePayload との差分）: キー → 値の控え
+/* FIX11_20261204（Dai 16:20）: 管理者専用リンク。ルーム作成時に管理者キーを発行して
+   ルームの状態（payload の adminKey）に持たせ、管理者リンクは「#r=コード&a=キー」の形にする。
+   この端末が管理者かどうかは、リンク等で提示したキー（myAdminKey）と状態のキーの一致で判定する。
+   提示したキーは端末の localStorage に控え、同じルームへの再入室時に復元する。
+   なおキーは同期データ内に含まれるため、データを覗ける人には分かる水準であり、
+   目的は画面操作の誤操作・先押し防止である。 */
+var myAdminKey = "";        // この端末が提示した管理者キー（なければ空）
+var pendingAdminKey = "";   // 参加処理中に引き渡す管理者キー
+var ADMIN_LS_PREFIX = "golfOlympicAdmin:";
+function genAdminKey(){
+  var chars = "abcdefghjkmnpqrstuvwxyz23456789";
+  var k = "";
+  for(var i = 0; i < 16; i++) k += chars.charAt(Math.floor(Math.random() * chars.length));
+  return k;
+}
+function isRoomAdmin(){
+  if(!roomId) return true;          // 単独モードでは自分の端末が管理者
+  if(!state.adminKey) return true;  // キー未発行のルーム（旧ルーム）は従来どおり全員が操作できる
+  return !!myAdminKey && myAdminKey === state.adminKey;
+}
+function adminUrl(){
+  return location.href.split("#")[0] + "#r=" + roomId + "&a=" + myAdminKey;
+}
+function saveAdminLocal(){
+  try {
+    if(!roomId) return;
+    if(myAdminKey && state.adminKey && myAdminKey === state.adminKey) localStorage.setItem(ADMIN_LS_PREFIX + roomId, myAdminKey);
+  } catch(e){}
+}
+function restoreAdminLocal(id){
+  try {
+    var v = localStorage.getItem(ADMIN_LS_PREFIX + id);
+    if(v){ myAdminKey = v; return true; }
+  } catch(e){}
+  return false;
+}
+function renderAdminUI(){
+  var ab = $("roomAdminBox"), ib = $("roomIssueKeyBox");
+  if(!ab || !ib) return;
+  if(!roomId){ ab.style.display = "none"; ib.style.display = "none"; return; }
+  if(state.adminKey){
+    ib.style.display = "none";
+    ab.style.display = isRoomAdmin() ? "" : "none";
+    if(isRoomAdmin()){ var t = $("roomAdminUrlText"); if(t) t.textContent = adminUrl(); }
+  } else {
+    ab.style.display = "none";
+    ib.style.display = "";
+  }
+}
+function issueAdminKey(){
+  if(!roomId || state.adminKey) return;
+  state.adminKey = genAdminKey();
+  myAdminKey = state.adminKey;
+  saveAdminLocal();
+  try { history.replaceState(null, "", "#r=" + roomId + "&a=" + myAdminKey); } catch(e){}
+  renderAdminUI();
+  if(typeof refreshLockNotes === "function") refreshLockNotes();
+  pushRoom();
+  toast("管理者キーを発行しました。この端末が管理者です");
+}
 /* FIX5_20261204（ルール追加）: メダル既定値を変更（金4・銀3・銅2・鉄1、プラチナ5は不変。
    設定での変更は従来どおり可能）。砂の条件（バンカーから1回で出してワンパットで
    決めたときに3点・手入力）を入力画面の案内とルール説明に明記。 */
@@ -2264,12 +2380,13 @@ function localPayload(){
     medalPts: JSON.parse(JSON.stringify(state.medalPts)),
     carryover: state.carryover,
     dpHidden: state.dpHidden.slice(),
-    ceremony: (state.ceremonyStep == null ? null : state.ceremonyStep)
+    ceremony: (state.ceremonyStep == null ? null : state.ceremonyStep),
+    adminKey: state.adminKey || "" /* FIX11_20261204: 管理者キー（設定キーとは別枠で保持する） */
   };
 }
 function payloadSignature(p){
   return JSON.stringify([p.date, p.course, p.title, p.startTime, p.method, p.dpCap, p.players, p.pars, p.scores,
-    p.yen, p.roundUnit, p.roundMode, p.currency, p.medalPts, p.carryover, p.dpHidden, p.ceremony]);
+    p.yen, p.roundUnit, p.roundMode, p.currency, p.medalPts, p.carryover, p.dpHidden, p.ceremony, p.adminKey || ""]);
 }
 /* ---------- 受信データの無害化 ----------
    リモート（保存データ）は信用しない：数値は Number() で数値化し、範囲外・NaN は既定値に落とす。
@@ -2366,6 +2483,8 @@ function sanitizePayload(p){
   }
   /* 表彰式の進行ステップ（null=通常表示、0以上=発表済み段階数） */
   out.ceremony = (typeof p.ceremony === "number" && isFinite(p.ceremony)) ? Math.max(0, Math.min(999, Math.floor(p.ceremony))) : null;
+  /* FIX11_20261204: 管理者キー。持たない旧データは空（＝キー未発行）として読む */
+  out.adminKey = (typeof p.adminKey === "string") ? p.adminKey.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 32) : "";
   return out;
 }
 function applyPayload(p){
@@ -2390,6 +2509,7 @@ function applyPayload(p){
     state.carryover = sp.carryover;
     state.dpHidden = sp.dpHidden.slice();
     state.ceremonyStep = (sp.ceremony == null ? null : sp.ceremony);
+    state.adminKey = sp.adminKey; /* FIX11_20261204 */
     syncDiamondPts();
     // セットアップ画面の入力欄も合わせる
     var dEl = $("inDate"); if(dEl) dEl.value = state.date || "";
@@ -2401,6 +2521,8 @@ function applyPayload(p){
     var mh = $("methodHint"); if(mh && typeof METHOD_HINTS !== "undefined") mh.textContent = METHOD_HINTS[state.method];
     rerenderCurrentView();
     rebuildMySelects();
+    renderAdminUI(); /* FIX11_20261204: 管理者キーの取り込みに合わせて管理者表示と設定ロックを更新する */
+    if(typeof refreshLockNotes === "function") refreshLockNotes();
   } finally { applyingRemote = false; }
 }
 function rerenderCurrentView(){
@@ -2870,6 +2992,8 @@ function renderRoomUI(){
   }
   renderRoomQr();
   rebuildMySelects();
+  renderAdminUI(); /* FIX11_20261204 */
+  if(typeof refreshLockNotes === "function") refreshLockNotes();
 }
 function rebuildMySelects(){
   ["myPiSelect", "myPiSelect2"].forEach(function(id){
@@ -2953,6 +3077,10 @@ function startRoom(id, payload){
   var sp0 = sanitizePayload(payload);
   if(sp0) payload = sp0;
   roomId = id;
+  /* FIX11_20261204: 管理者キーはリンクで提示されたものを優先し、なければ端末の控えから復元する */
+  myAdminKey = pendingAdminKey || ""; pendingAdminKey = "";
+  if(!myAdminKey) restoreAdminLocal(id);
+  if(myAdminKey) saveAdminLocal();
   myPi = null; focusMine = false;
   if(restoreMyPiLocal(id)) focusMine = true; // 同じ端末・同じルームなら前回の「自分」を引き継ぐ
   roomRev = payload ? (payloadVer(payload) || 1) : 1;
@@ -2965,7 +3093,8 @@ function startRoom(id, payload){
   basePayload = payload ? JSON.parse(JSON.stringify(payload)) : localPayload();
   lastSignature = payloadSignature(basePayload);
   everConnected = true;
-  try { history.replaceState(null, "", "#r=" + id); } catch(e){}
+  /* FIX11_20261204: 自分が管理者のときだけ、URLにも管理者キーを残す（再読み込みで管理者のまま入れる） */
+  try { history.replaceState(null, "", "#r=" + id + ((state.adminKey && myAdminKey === state.adminKey) ? "&a=" + myAdminKey : "")); } catch(e){}
   renderRoomUI();
   setSyncStatus("同期済み " + timeStr(), "live");
   if(myPi == null) showMyPickPrompt();
@@ -2975,6 +3104,9 @@ function createRoom(){
   btn.disabled = true; btn.textContent = "ルームを作成中…";
   setSyncStatus("ルームを作成中…", "wait");
   refreshAutoTitle(); // コンペ名が未入力なら「日付＋スタート時刻＋コース名」の既定値を入れる
+  /* FIX11_20261204: ルーム作成時に管理者キーを発行し、この端末を管理者にする */
+  state.adminKey = genAdminKey();
+  pendingAdminKey = state.adminKey;
   var p = localPayload(); p.rev = 1; p.ver = 1; p.writer = clientId; p.updatedAt = Date.now(); p.updatedBy = clientId;
   var code = genRoomCode();
   createCode = code;
@@ -3001,9 +3133,11 @@ function createRoom(){
       btn.disabled = false; btn.textContent = "ルームを作る（連動を開始）";
     });
 }
-function joinRoom(code, silent){
+function joinRoom(code, silent, adminKey){
   code = String(code || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
   if(!code){ if(!silent) toast("ルームコードを入力してください"); return; }
+  /* FIX11_20261204: 管理者リンク（&a=キー）から来た場合はキーを引き継ぐ */
+  pendingAdminKey = adminKey ? String(adminKey).toLowerCase().replace(/[^a-z0-9]/g, "") : "";
   setSyncStatus("ルームに接続中…", "wait");
   ensureMqtt()
     .then(function(){ return waitMqttConnected(15000); })
@@ -3027,11 +3161,13 @@ function joinRoom(code, silent){
     })
     .catch(function(){
       joinWaiter = null;
+      pendingAdminKey = ""; /* FIX11_20261204 */
       setSyncStatus("ルームが見つかりませんでした", "off");
       if(!silent) toast("ルームが見つかりませんでした。コードを確認してください");
     });
 }
 function leaveRoom(){
+  myAdminKey = ""; pendingAdminKey = ""; /* FIX11_20261204（端末の控えは残し、再入室時に復元する） */
   roomId = null; roomRev = 0; basePayload = null; lastSignature = ""; pendingRemote = null; everConnected = false; dirtyMap = {};
   watchMap = {}; pendingSettingsMsg = null; settingsUnlocked = false; lastSentInfo = null;
   mqttClients.forEach(function(c){
@@ -3126,6 +3262,11 @@ function shareRoomLink(){
    通常はロック（誤操作防止）。「設定を変更する」→確認→一時解除→
    「設定の変更を確定する」で版数を上げて送信し、全端末に通知される。 */
 function refreshSettingsButtons(){
+  /* FIX11_20261204: 参加者端末では設定変更フローのボタンを出さない */
+  if(roomId && state.adminKey && !isRoomAdmin()){
+    ["settingsFlowRowSetup", "settingsFlowRowResult"].forEach(function(id){ var row = $(id); if(row) row.style.display = "none"; });
+    return;
+  }
   if(!roundStarted() && settingsUnlocked) settingsUnlocked = false;
   var showUnlock = roundStarted() && !settingsUnlocked;
   var showApply = settingsUnlocked;
@@ -3138,6 +3279,7 @@ function refreshSettingsButtons(){
   });
 }
 function unlockSettingsFlow(){
+  if(!isRoomAdmin()) return; /* FIX11_20261204: 設定変更は管理者のみ */
   if(!roundStarted() || settingsUnlocked) return;
   askConfirm("ラウンドが始まっています。設定を変更すると、変更内容が全員に通知されます。よろしいですか？", "変更する", function(){
     settingsUnlocked = true;
@@ -3147,6 +3289,7 @@ function unlockSettingsFlow(){
   });
 }
 function finalizeSettingsChange(){
+  if(!isRoomAdmin()){ settingsUnlocked = false; return; } /* FIX11_20261204: 設定変更は管理者のみ */
   if(!settingsUnlocked) return;
   refreshDirty();
   pendingSettingsMsg = hasSettingsDirty() && basePayload ? diffSettingsSummary(basePayload, localPayload()) : null;
@@ -3169,6 +3312,7 @@ var WINDSOR_NINES = {
   C: {name: "Cコース（ガーデン）", pars: [4,4,3,4,5,4,4,3,5]}
 };
 function applyParPreset(){
+  if(!isRoomAdmin()){ toast("このルームでは、設定の変更は管理者のみ可能です"); return; } /* FIX11_20261204 */
   var outSel = $("presetOut"), inSel = $("presetIn");
   var o = outSel ? outSel.value : "", i = inSel ? inSel.value : "";
   if(!o || !i){ toast("前半と後半のコースを選んでください"); return; }
@@ -3200,6 +3344,15 @@ $("btnApplySettings2").addEventListener("click", finalizeSettingsChange);
 $("btnParPreset").addEventListener("click", applyParPreset);
 $("settingsNoticeClose").addEventListener("click", function(){ $("settingsNotice").classList.remove("show"); });
 $("btnShareLink").addEventListener("click", shareRoomLink);
+/* FIX11_20261204: 管理者リンクのコピー・共有と、管理者キーの発行 */
+$("btnCopyAdminLink").addEventListener("click", function(){ if(roomId && myAdminKey) copyTextGeneric(adminUrl(), "管理者リンクをコピーしました"); });
+$("btnShareAdminLink").addEventListener("click", function(){
+  if(!roomId || !myAdminKey){ toast("管理者リンクがありません"); return; }
+  var url = adminUrl();
+  if(navigator.share){ navigator.share({title: "ゴルフコンペ（管理者専用）", text: "管理者専用リンクです。参加者には渡さないでください", url: url}).catch(function(){}); }
+  else copyTextGeneric(url, "管理者リンクをコピーしました");
+});
+$("btnIssueAdminKey").addEventListener("click", issueAdminKey);
 /* FIX10_20261204（Dai 16:07）: ルームコードの手入力（btnJoinRoom／inJoinCode）は廃止。
    入室は参加リンク（#r=コード）とQRコードのみとし、joinRoom はハッシュ自動参加でのみ使う。 */
 $("btnLeaveRoom").addEventListener("click", leaveRoom);
@@ -3217,7 +3370,9 @@ $("btnFocusMine").addEventListener("click", function(){
 renderRoomUI();
 (function(){
   var m = /#r=([a-z0-9]+)/i.exec(location.hash || "");
-  if(m) joinRoom(m[1], true);
+  /* FIX11_20261204: 管理者リンクのキー（&a=）も読み取る */
+  var am = /[#&]a=([a-z0-9]+)/i.exec(location.hash || "");
+  if(m) joinRoom(m[1], true, am ? am[1] : "");
 })();
 </script>
 

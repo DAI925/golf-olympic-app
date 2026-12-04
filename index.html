@@ -241,6 +241,21 @@ body{background:#fff}
 .settings-notice span{flex:1}
 .settings-notice button{flex:none}
 .entry.mine{border:2px solid var(--green);box-shadow:0 0 0 3px var(--green-soft)}
+/* 自分専用入力（自分だけ表示）: 片手で押しやすいよう大きくする */
+#entryList.mine-only .entry{padding:16px}
+#entryList.mine-only .stepper button{width:64px;height:64px;min-height:64px;font-size:30px;border-radius:16px}
+#entryList.mine-only .stepper .val{font-size:38px}
+#entryList.mine-only .stepper .lab{font-size:15px;width:60px}
+#entryList.mine-only .quick button{min-height:52px;font-size:16px}
+#entryList.mine-only .medal{padding:11px 16px;font-size:16px;min-height:52px}
+#entryList.mine-only .medal small{font-size:13px}
+/* 自分専用画面の合計バー */
+.my-totals-bar{background:var(--green-soft);border:2px solid var(--green);border-radius:14px;padding:12px 14px;font-size:17px;font-weight:800;margin-bottom:12px;line-height:1.6}
+/* 「私は○○です」選択オーバーレイ */
+.mypick-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:300;display:flex;align-items:center;justify-content:center;padding:16px}
+.mypick-box{background:var(--surface);border-radius:var(--radius);padding:20px 18px;max-width:430px;width:100%;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow);max-height:88vh;overflow-y:auto}
+.mypick-title{font-weight:900;font-size:20px}
+.mypick-btn{width:100%;padding:15px;font-size:17px}
 .me-badge{background:var(--green);color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800}
 .room-code-box{font-size:16px;background:var(--surface2);border:1.5px dashed var(--green);border-radius:10px;padding:10px 12px;text-align:center}
 .room-code-box b{font-size:21px;letter-spacing:.06em}
@@ -272,14 +287,14 @@ body{background:#fff}
 <section class="view on" id="view-setup">
 <div class="card" id="howtoCard" style="margin-bottom:14px">
 <b>使い方（3ステップ）</b>
-<p style="margin:6px 0 2px">① ルームを作って、参加リンクを全員に送る（1人でもそのまま使えます）</p>
-<p style="margin:2px 0">② ホールごとに、打数・パット・メダルを入力する</p>
-<p style="margin:2px 0 0">③ 「順位・精算」タブで結果と精算を見る</p>
+<p style="margin:6px 0 2px">① 管理者（作る人）がプレイヤー名・コース・日付を用意してルームを作り、参加リンクを全員に送る</p>
+<p style="margin:2px 0">② 参加者はリンクを開いて「私は ○○ です」で自分の名前を選ぶだけ（名前・コース・日付は管理者の設定がそのまま表示されます）</p>
+<p style="margin:2px 0 0">③ ホールごとに自分の打数・パット・メダルを入力し、「順位・精算」タブで結果と精算を見る</p>
 </div>
 <h2 class="sec"><span class="no">連</span>連動ルーム（全員で同時入力）</h2>
 <div class="card room-card" id="roomCard">
 <div class="room-head"><b>みんなで連動入力</b><span class="sync-pill" id="syncPill">単独モード（ルーム未参加）</span></div>
-<p class="hint" style="margin-top:0">ルームを作ったら、「参加リンクを送る」ボタンで全員にリンクを送るだけです。リンクを開いた人は自動で同じルームに入り、各自の入力が数秒で全員の画面に反映されます。登録は全員不要です。ルームに入らない場合は、1人でもそのまま使えます。</p>
+<p class="hint" style="margin-top:0">ルームを作ったら、「参加リンクを送る」ボタンで全員にリンクを送るだけです。作った人が入力したプレイヤー名・ハンデ・コース（各ホールのパー）・日付は、全員の画面にそのまま反映されます（参加者が各自で設定を入れる必要はありません）。リンクを開いた人は自動で同じルームに入り、各自の入力が数秒で全員の画面に反映されます。登録は全員不要です。ルームに入らない場合は、1人でもそのまま使えます。</p>
 <div id="roomSoloUI">
 <div class="btn-row" style="margin-top:0">
 <button class="btn primary" id="btnCreateRoom" style="flex:1">ルームを作る（連動を開始）</button>
@@ -301,14 +316,14 @@ body{background:#fff}
 <p class="hint">参加の手順：①上の「参加リンクを送る」ボタンで全員にリンクを送る　②リンクを開いた人は自動でこのルームに入ります（コード入力は不要です）。リンクが開けない場合だけ、ルームコードを伝えて「参加コード」欄に入力してもらってください。</p>
 <label class="fl">あなたは誰ですか？（自分の名前を選んでください）</label>
 <select id="myPiSelect"></select>
-<p class="hint">自分の名前を選ぶと、スコア入力で自分のカードが目立つようになります。他の人の分を入力・修正することもできます（スコアキーパー役）。名前は上のプレイヤー設定で変更できます。</p>
+<p class="hint">自分の名前を選ぶと、スコア入力の画面が「自分のスコアだけを大きく入力する画面」になります。全員の入力は「全員表示に戻す」ボタンや各タブでいつでも見られ、他の人の分を入力・修正することもできます（スコアキーパー役）。名前は上のプレイヤー設定で変更できます。</p>
 <p class="hint">同期状態：<span class="sync-status-text">—</span></p>
 <div class="btn-row">
 <button class="btn small" id="btnSyncNow">今すぐ同期</button>
 <button class="btn danger small" id="btnLeaveRoom">ルームから抜ける</button>
 </div>
 </div>
-<p class="hint" style="margin-bottom:0">⚠ ルームコード（リンク）を知っている人は誰でも内容を見たり編集したりできます。住所・電話番号などの個人情報は入力しないでください。同期には外部の無料ストレージを使っているため、長期間使わないルームのデータは消える場合があります。大事な結果は「順位・精算」タブの共有テキストで残してください。</p>
+<p class="hint" style="margin-bottom:0">⚠ ルームコード（リンク）を知っている人は誰でも内容を見たり編集したりできます。住所・電話番号などの個人情報は入力しないでください。同期には公開のメッセージ中継サービス（MQTTブローカー）を使っているため、長期間使わないルームのデータは残らない場合があります。大事な結果は「順位・精算」タブの共有テキストで残してください。</p>
 </div>
 
 <p class="hint" id="lockNoteSetup" style="display:none;color:var(--red);font-weight:700">ラウンド開始後は設定がロックされています。変更する場合は下の「設定を変更する」ボタンから、確認のうえ変更してください（変更内容は全員に通知されます）。</p>
@@ -1411,25 +1426,39 @@ renderPlayers(); renderPars(); renderBand();
 <script>
 "use strict";
 /* ================= 連動（ルーム同期） =================
-   保存先: kvdb.io（キーバリュー型ストレージ）。ルーム = バケット内のキーで、
-   キー名がルームコード。作成・更新 POST /<bucket>/<key> / 読込 GET /<bucket>/<key>
-   （404 はルームなし）。kvdb に作れない場合のみ ExtendsClass に作り、その
-   ルームコードには接頭辞 "x-" を付けて区別する（参加・読込・更新は接頭辞で振り分け）。
-   ExtendsClass のレスポンス末尾には余分なHTMLが付くため、先頭のJSONを括弧対応で切り出して読む。 */
+   同期方式: MQTT パブリックブローカー（EMQX）。状態が変わるたびに全状態を
+   トピック maru-golf-olympic/v1/<ルームコード> へ保持メッセージ（retained・QoS 1）
+   で送り、参加者は購読した時点で最新の保持状態を受け取る。受信駆動で、
+   取り込み（マージ／watch／settingsVer）のロジックは従来どおり。
+   アカウント不要の公開ブローカーを使うため、ルームコードを知る人は参加できる。
+   保持メッセージが届かない環境向けに、参加・再接続時は「状態リクエスト」
+   （<コード>/req 宛て）を送り、在室メンバーが最新状態を送り返す予備手段も持つ。 */
 /* FIX2_20261204: 送信セルの見守り（watch）と設定の版数管理（settingsVer）を追加。
-   - watch: 自分が送信したセルの値を一定時間手元に控え、後の読み込みで保存先に
-     残っているか照合する。消えていれば dirty として載せ直して再送する。
+   - watch: 自分が送信したセルの値を一定時間手元に控え、後の受信でブローカー側の
+     最新状態に残っているか照合する。消えていれば dirty として載せ直して再送する。
    - settingsVer: 設定はスコアと独立した更新単位。版数の新しい方を採用し、
      古い書き込みで設定が巻き戻らないようにする。 */
 /* FIX3_20261204: 保存先を kvdb.io に切替（フォールバックは ExtendsClass、接頭辞 "x-"） */
-var KVDB_BUCKET = "WV2Mt7LjcdsRA7v6gMVMaw";
-var KVDB_BASE = "https://kvdb.io/" + KVDB_BUCKET;
-var EC_BASE = "https://extendsclass.com/api/json-storage/bin";
-var ROOM_FALLBACK_PREFIX = "x-";
+/* FIX4_20261204: 同期方式を MQTT パブリックブローカー方式に変更（HTTP保存は廃止） */
+var MQTT_BROKER_URL = "wss://broker.emqx.io:8084/mqtt";
+var MQTT_TOPIC_PREFIX = "maru-golf-olympic/v1/";
+var MQTT_LIB_URLS = [
+  "https://cdn.jsdelivr.net/npm/mqtt@5.17.0/dist/mqtt.min.js",
+  "https://unpkg.com/mqtt@5.17.0/dist/mqtt.min.js"
+];
+var mqttClient = null;      // MQTTクライアント（未接続の間も保持する）
+var mqttLibPromise = null;  // ライブラリ読み込みの Promise
+var mqttTopic = null;       // 現在購読中のトピック
+var lastSentInfo = null;    // 自分が最後に送った内容 {ver, signature}（エコーでの確定判定用）
+var joinWaiter = null;      // 参加待ち {code, resolve, reject, timer, reqTimer}
+var createCode = null;      // 作成処理中のルームコード（作成直後のエコーを取り込まないため）
+var lastRemoteAt = 0;       // 最後にブローカーから状態を受け取った時刻（再接続時の再要求判定用）
+var lastReqRespondAt = 0;   // 状態リクエストへ最後に応答した時刻（応答の間引き用）
 var SETTINGS_KEYS = ["date", "course", "method", "yen", "roundUnit", "roundMode", "currency", "carryover", "pars", "medalPts", "dpHidden"];
 var WATCH_CONFIRM_MS = 5000;   // 送信後、この時間が過ぎた後の読み込みで残存を確認できたら見守りを終える
 var WATCH_GIVEUP = 3;          // 同じセルへの載せ直しの上限（取り合いになったら諦めて相手を優先）
 var watchMap = {};             // 送信済みセルの見守り: キー → {value, at, tries}
+var preserveCounts = {};       // 空セルへの巻き戻しを保持した回数（キー → 回数）
 var settingsMeta = {ver: 0, by: "", at: 0, msg: ""}; // 現在のローカル設定の版数・変更者・時刻・内容メモ
 var pendingSettingsMsg = null; // 確定済みの設定変更の内容メモ（次の送信で settingsMsg に載せる）
 var roomId = null;          // 参加中ルームのコード（なければ単独モード）
@@ -1445,78 +1474,223 @@ var dirtyMap = {};          // 未送信の変更（basePayload との差分）:
 var DEFAULT_MEDAL_PTS = {diamond:8, platinum:5, gold:3, silver:2, bronze:1, iron:0, sand:3, birdie:3, eagle:10, nearpin:3, keshi:1, sao:3};
 var MEDAL_KEY_LIST = MEDALS.map(function(m){ return m.key; });
 
-function extractJson(text){
-  if(!text) return null;
-  var start = text.indexOf("{");
-  if(start < 0) return null;
-  var depth = 0, inStr = false, escCh = false;
-  for(var i = start; i < text.length; i++){
-    var ch = text[i];
-    if(inStr){
-      if(escCh) escCh = false;
-      else if(ch === "\\") escCh = true;
-      else if(ch === '"') inStr = false;
-    } else {
-      if(ch === '"') inStr = true;
-      else if(ch === "{") depth++;
-      else if(ch === "}"){
-        depth--;
-        if(depth === 0){
-          try { return JSON.parse(text.slice(start, i + 1)); } catch(e){ return null; }
-        }
-      }
-    }
-  }
-  return null;
-}
-function isFallbackRoom(id){ return typeof id === "string" && id.indexOf(ROOM_FALLBACK_PREFIX) === 0; }
 function genRoomCode(){
-  var first = "abcdefghjkmnpqrstuvwyz"; // 先頭は x にしない（フォールバック接頭辞と衝突させない）
+  var first = "abcdefghjkmnpqrstuvwyz"; // 先頭の文字種（見分けやすい文字のみ）
   var rest = "abcdefghjkmnpqrstuvwxyz23456789";
   var code = first.charAt(Math.floor(Math.random() * first.length));
   for(var i = 0; i < 7; i++) code += rest.charAt(Math.floor(Math.random() * rest.length));
   return code;
 }
-/* --- kvdb.io（通常の保存先）: キー名 = ルームコード、値 = 状態JSON --- */
-function kvdbSet(code, payload){
-  return fetch(KVDB_BASE + "/" + code, {method:"POST", headers:{"Content-Type":"text/plain;charset=UTF-8"}, body: JSON.stringify(payload)})
-    .then(function(r){ if(!r.ok) throw new Error("kvdb set " + r.status); return r.text(); });
+/* ---------- MQTT トランスポート ----------
+   同期ロジックは、この節の関数（mqttPublishState と受信ハンドラ）だけを使う。
+   ライブラリ（MQTT.js）は CDN から読み込む。主系が読めなければ予備に切り替え、
+   どちらも読めなければ連携は使えず単独モードの案内になる。 */
+function mqttLibReady(){
+  return typeof mqtt !== "undefined" && !!mqtt && typeof mqtt.connect === "function";
 }
-function kvdbGet(code){
-  return fetch(KVDB_BASE + "/" + code, {cache:"no-store"})
-    .then(function(r){ if(!r.ok) throw new Error("kvdb get " + r.status); return r.text(); })
-    .then(function(t){ var o = extractJson(t); if(!o || typeof o !== "object" || !("scores" in o)) throw new Error("get parse"); return o; });
+function loadMqttLib(){
+  if(mqttLibReady()) return Promise.resolve();
+  if(mqttLibPromise) return mqttLibPromise;
+  mqttLibPromise = new Promise(function(resolve, reject){
+    var idx = 0;
+    function tryNext(){
+      if(mqttLibReady()){ resolve(); return; }
+      if(idx >= MQTT_LIB_URLS.length){ reject(new Error("mqtt lib load failed")); return; }
+      var sc = document.createElement("script");
+      sc.src = MQTT_LIB_URLS[idx++];
+      sc.onload = function(){ if(mqttLibReady()) resolve(); else tryNext(); };
+      sc.onerror = function(){ tryNext(); };
+      (document.head || document.body).appendChild(sc);
+    }
+    tryNext();
+  });
+  return mqttLibPromise;
 }
-/* --- ExtendsClass（フォールバック） --- */
-function ecCreate(payload){
-  return fetch(EC_BASE, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(payload)})
-    .then(function(r){ if(!r.ok) throw new Error("create " + r.status); return r.text(); })
-    .then(function(t){ var o = extractJson(t); if(!o || !o.id) throw new Error("create parse"); return o.id; });
-}
-function ecGet(id){
-  return fetch(EC_BASE + "/" + id + "?t=" + Date.now(), {cache:"no-store"})
-    .then(function(r){ if(!r.ok) throw new Error("get " + r.status); return r.text(); })
-    .then(function(t){ var o = extractJson(t); if(!o || typeof o !== "object" || !("scores" in o)) throw new Error("get parse"); return o; });
-}
-function ecPut(id, payload){
-  return fetch(EC_BASE + "/" + id, {method:"PUT", headers:{"Content-Type":"application/json"}, body: JSON.stringify(payload)})
-    .then(function(r){ if(!r.ok) throw new Error("put " + r.status); return r.text(); });
-}
-/* --- 保存アダプタ（同期ロジックはこの3関数だけを使う） --- */
-function storeCreate(payload){
-  var code = genRoomCode();
-  return kvdbSet(code, payload).then(function(){ return code; }, function(){
-    // kvdb に作れない場合のみ ExtendsClass に作り、接頭辞付きコードで区別する
-    return ecCreate(payload).then(function(binId){ return ROOM_FALLBACK_PREFIX + binId; });
+function mqttTopicFor(code){ return MQTT_TOPIC_PREFIX + code; }
+function mqttReqTopicFor(code){ return MQTT_TOPIC_PREFIX + code + "/req"; }
+function ensureMqtt(){
+  return loadMqttLib().then(function(){
+    if(mqttClient) return mqttClient;
+    mqttClient = mqtt.connect(MQTT_BROKER_URL, {
+      clientId: "golf-" + clientId + "-" + Math.random().toString(36).slice(2, 8),
+      reconnectPeriod: 3000,
+      connectTimeout: 20000,
+      keepalive: 60
+    });
+    mqttClient.on("connect", onMqttConnect);
+    mqttClient.on("message", onMqttMessage);
+    mqttClient.on("offline", function(){
+      mqttSubPromise = null;
+      if(roomId) setSyncStatus("オフライン：この端末で入力を続けられます（復帰後に自動で同期します）", "off");
+    });
+    mqttClient.on("error", function(){
+      if(roomId) setSyncStatus("通信エラー：再接続を試みています…", "off");
+    });
+    return mqttClient;
   });
 }
-function storeGet(id){
-  if(isFallbackRoom(id)) return ecGet(id.slice(ROOM_FALLBACK_PREFIX.length));
-  return kvdbGet(id);
+function onMqttConnect(){
+  var code = roomId || (joinWaiter && joinWaiter.code) || createCode;
+  if(!code || !mqttClient) return;
+  mqttSubscribe(code).catch(function(){});
+  if(roomId){
+    setSyncStatus("接続しました（同期中）…", "wait");
+    var connectedAt = Date.now();
+    // 未送信分があれば、保持状態を取り込んだ後に送り直す
+    setTimeout(function(){ if(roomId && !pushing && hasDirty()) pushRoom(); }, 1200);
+    // 保持状態が届かない場合は、在室メンバーへ状態を再要求する
+    setTimeout(function(){
+      if(roomId && mqttClient && mqttClient.connected && lastRemoteAt < connectedAt) sendStateRequest(roomId);
+    }, 2600);
+  }
 }
-function storePut(id, payload){
-  if(isFallbackRoom(id)) return ecPut(id.slice(ROOM_FALLBACK_PREFIX.length), payload);
-  return kvdbSet(id, payload);
+/* 在室メンバーへ最新状態の再送を求める（保持メッセージが届かない環境向け） */
+function sendStateRequest(code){
+  if(!mqttClient || !mqttClient.connected) return;
+  try {
+    mqttClient.publish(mqttReqTopicFor(code), JSON.stringify({type: "state-request", from: clientId, at: Date.now()}), {qos: 1, retain: false}, function(){});
+  } catch(e){}
+}
+var mqttSubPromise = null; // 購読中のトピックに対する購読処理（重複購読で同じ配信が二重に届くのを防ぐ）
+function mqttSubscribe(code){
+  var topic = mqttTopicFor(code);
+  if(mqttSubPromise && mqttTopic === topic) return mqttSubPromise;
+  mqttSubPromise = new Promise(function(resolve, reject){
+    if(!mqttClient){ reject(new Error("no mqtt client")); return; }
+    if(mqttTopic && mqttTopic !== topic){
+      mqttClient.unsubscribe(mqttTopic, function(){});
+      mqttClient.unsubscribe(mqttTopic + "/req", function(){});
+    }
+    mqttTopic = topic;
+    mqttClient.subscribe([topic, topic + "/req"], {qos: 1}, function(err){ if(err) reject(err); else resolve(); });
+  });
+  return mqttSubPromise;
+}
+function waitMqttConnected(timeoutMs){
+  return new Promise(function(resolve, reject){
+    if(mqttClient && mqttClient.connected){ resolve(); return; }
+    var done = false;
+    var to = setTimeout(function(){
+      if(done) return; done = true;
+      if(mqttClient) mqttClient.removeListener("connect", onConn);
+      reject(new Error("connect timeout"));
+    }, timeoutMs || 15000);
+    function onConn(){
+      if(done) return; done = true;
+      clearTimeout(to);
+      resolve();
+    }
+    if(mqttClient) mqttClient.on("connect", onConn);
+    else { clearTimeout(to); reject(new Error("no mqtt client")); }
+  });
+}
+/* 全状態を保持メッセージ（retained・QoS 1）で送る。PUBACK で解決する。
+   未接続の間は送らずに失敗させる（未送信分は dirty として残り、再接続後に送り直す）。 */
+function mqttPublishState(code, payload){
+  return ensureMqtt().then(function(){
+    return new Promise(function(resolve, reject){
+      if(!mqttClient || !mqttClient.connected){ reject(new Error("mqtt offline")); return; }
+      mqttClient.publish(mqttTopicFor(code), JSON.stringify(payload), {qos: 1, retain: true}, function(err){
+        if(err) reject(err); else resolve();
+      });
+    });
+  });
+}
+function onMqttMessage(topic, buf){
+  var text = "";
+  try { text = (typeof buf === "string") ? buf : buf.toString(); } catch(e){ return; }
+  var raw = null;
+  try { raw = JSON.parse(text); } catch(e){ return; }
+  if(!raw || typeof raw !== "object") return;
+  var activeCode = roomId || (joinWaiter && joinWaiter.code) || createCode;
+  if(activeCode && topic === mqttReqTopicFor(activeCode)){
+    // 状態リクエスト: 在室メンバー（自分以外からの要求）なら、既知の最新状態を送り返す
+    if(raw.type === "state-request" && raw.from !== clientId && roomId === activeCode && basePayload){
+      var now = Date.now();
+      if(now - lastReqRespondAt >= 2000){
+        lastReqRespondAt = now;
+        var snapshot = JSON.parse(JSON.stringify(basePayload));
+        setTimeout(function(){
+          if(roomId && basePayload) mqttPublishState(roomId, snapshot).catch(function(){});
+        }, Math.floor(Math.random() * 600));
+      }
+    }
+    return;
+  }
+  if(joinWaiter && topic === mqttTopicFor(joinWaiter.code)){
+    var jw = joinWaiter; joinWaiter = null;
+    if(jw.timer) clearTimeout(jw.timer);
+    if(jw.reqTimer) clearTimeout(jw.reqTimer);
+    lastRemoteAt = Date.now();
+    jw.resolve(raw);
+    return;
+  }
+  if(createCode && topic === mqttTopicFor(createCode)) return; // 作成直後のエコーは取り込まない（作成完了は PUBACK で判定）
+  if(!roomId || topic !== mqttTopicFor(roomId)) return;
+  lastRemoteAt = Date.now();
+  handleIncomingRemote(raw);
+}
+/* ---------- 受信駆動の取り込み（旧ポーリングの受信側） ----------
+   ブローカーから届いた最新状態を取り込む。自分の最新送信のエコーは
+   「ブローカーで確定した」ものとして処理する。 */
+function handleIncomingRemote(raw){
+  var latest = sanitizePayload(raw);
+  if(!latest) return;
+  var rv = payloadVer(latest);
+  // 自分の古い送信のエコーは無視する（取り込み済みの新しい状態を巻き戻さない）
+  if(latest.writer === clientId && rv < roomRev) return;
+  if(lastSentInfo && latest.writer === clientId && rv === lastSentInfo.ver && payloadSignature(latest) === lastSentInfo.signature){
+    roomRev = lastSentInfo.ver;
+    basePayload = JSON.parse(JSON.stringify(latest));
+    lastSignature = payloadSignature(latest);
+    settingsMeta = settingsMetaOf(latest);
+    lastSentInfo = null;
+    everConnected = true;
+    refreshDirty();
+    if(hasDirty()) pushRoom();
+    else cleanSyncStatus();
+    return;
+  }
+  // 自分の送信の重複・遅延エコー（最新の送信のエコーは上の処理で扱い済み）は
+  // 取り込まない。自分の古い内容で現在の状態を巻き戻してしまうため。
+  if(latest.writer === clientId && rv <= roomRev) return;
+  if(rv < roomRev){
+    // 取り込み済みの版より古い状態は取り込まない。MQTT では発行順と到着順が
+    // 一致しないため、古い状態で基準（basePayload）を巻き戻すと、取り込み済みの
+    // 他端末の入力が消えてしまう。その古い状態が自分の送信セルや新しい設定を
+    // 欠いている場合は、保持状態を正に戻すため自分の最新状態を送り返す。
+    var staleLost = Object.keys(watchMap).filter(function(k){ return !cellEq(getUnit(latest, k), watchMap[k].value); });
+    var staleSettings = (latest.settingsVer || 0) < (settingsMeta.ver || 0);
+    if(staleLost.length || staleSettings) forceRepublish();
+    return;
+  }
+  // 版数が同じでも中身が変わっている（同時書き込みの上書き）ことがあるため、
+  // 署名と見守り照合でも判定する
+  var lost = checkWatch(latest);
+  var settingsEvent = (latest.settingsVer || 0) !== (basePayload ? (basePayload.settingsVer || 0) : 0)
+    || settingsSig(latest) !== (basePayload ? settingsSig(basePayload) : "")
+    || (settingsMeta.ver || 0) > (latest.settingsVer || 0);
+  if(rv <= roomRev && payloadSignature(latest) === lastSignature && !lost.length && !settingsEvent){
+    cleanSyncStatus();
+    return;
+  }
+  if(isEditingText()){
+    pendingRemote = latest;
+    if(lost.length) setSyncStatus("競合を検出しました（入力が終わったら取り込みます）", "wait");
+    return;
+  }
+  pendingRemote = null;
+  var rep = incorporateRemote(latest);
+  everConnected = true;
+  if(rep.needsPush){
+    setSyncStatus(rep.lostRecovered.length ? "競合を検出：自分の入力を載せ直しています…" : "他の人の更新を取り込みました " + timeStr(), "wait");
+    if(rep.hadDirty && !rep.lostRecovered.length) toast("他の人の入力を取り込みました");
+    if(rep.lostRecovered.length) toast("競合を検出：消えていた自分の入力を載せ直しました");
+    pushRoom();
+  } else {
+    cleanSyncStatus();
+    toast("他の人の入力が反映されました");
+  }
 }
 
 /* ---------- 状態 ⇄ ルームデータ ---------- */
@@ -1735,6 +1909,9 @@ function armWatchFrom(map){
     watchMap[k] = {value: JSON.parse(JSON.stringify(map[k])), at: Date.now(), tries: prev ? prev.tries : 0};
   });
 }
+function isEmptyCell(c){
+  return !c || (c.s == null && c.p == null && c.m == null && !c.np && !c.kh && !c.sao);
+}
 function checkWatch(remote){
   // 戻り値: 保存先から消えていたキー（載せ直しが必要なもの）
   var lost = [], now = Date.now();
@@ -1871,6 +2048,29 @@ function incorporateRemote(latest){
   lost.forEach(function(k){
     if(!(k in dirtyMap) && watchMap[k]) setUnit(merged, k, watchMap[k].value);
   });
+  if(oldBase){
+    // 取り込みで「入力済みのセルが空に戻る」場合、それが相手の古い状態による
+    // 巻き戻しか、本人のクリアかは見分けられない。黙って消えるのを防ぐため、
+    // 値を保持して送り返す（保持した分は dirty になり次の送信で戻る）。
+    // ただし同じセルの「空」が繰り返し届く場合は本人のクリアとみなし、
+    // 2回までで保持をやめる（無限の押し戻しを防ぐ）。相手の値が自分の値と
+    // 一致したら数え直す。自分の未送信分があるセルは dirty が優先（対象外）。
+    for(var upi = 0; upi < state.players.length; upi++){
+      for(var uhh = 0; uhh < 18; uhh++){
+        var uk = "cell:" + upi + ":" + uhh;
+        var ulv = getUnit(latest, uk), uov = getUnit(oldBase, uk), ucv = (state.scores[upi] || [])[uhh];
+        if(!isEmptyCell(ulv)){
+          if(cellEq(ulv, ucv)) delete preserveCounts[uk];
+          continue;
+        }
+        if(uk in dirtyMap) continue;
+        if(!isEmptyCell(uov) && cellEq(ucv, uov) && (preserveCounts[uk] || 0) < 2){
+          preserveCounts[uk] = (preserveCounts[uk] || 0) + 1;
+          setUnit(merged, uk, uov);
+        }
+      }
+    }
+  }
   rep.lostRecovered = lost;
   // basePayload は保存先の実物（latest）を基準にする。復旧した設定はローカル側に
   // 未送信分（dirty）として残り、次の送信で保存先へ送り返される。
@@ -1898,6 +2098,42 @@ function syncDirtySoon(){
   if(dirtyTimer) clearTimeout(dirtyTimer);
   dirtyTimer = setTimeout(pushRoom, 900);
 }
+/* 自分の最新状態をそのまま送り返す（古い状態が保持されてしまった場合の復旧用）。
+   未送信分も含めて送り、送信セルは見守りに登録する。多重送信は3秒に1回まで。 */
+var lastForceRepublishAt = 0;
+function forceRepublish(){
+  if(!roomId || pushing || settingsUnlocked) return;
+  var now = Date.now();
+  if(now - lastForceRepublishAt < 3000) return;
+  lastForceRepublishAt = now;
+  refreshDirty();
+  var sentUnits = JSON.parse(JSON.stringify(dirtyMap));
+  var toSend = localPayload();
+  toSend.ver = roomRev + 1; toSend.rev = toSend.ver;
+  toSend.writer = clientId; toSend.updatedBy = clientId; toSend.updatedAt = now;
+  var baseRef = basePayload;
+  pushing = true;
+  armWatchFrom(sentUnits);
+  lastSentInfo = {ver: toSend.ver, signature: payloadSignature(toSend)};
+  mqttPublishState(roomId, toSend).then(function(){
+    everConnected = true;
+    if(basePayload === baseRef){
+      roomRev = toSend.ver;
+      basePayload = JSON.parse(JSON.stringify(toSend));
+      lastSignature = payloadSignature(toSend);
+      settingsMeta = settingsMetaOf(toSend);
+      dirtyMap = {};
+      refreshDirty();
+    }
+    if(hasDirty()) pendingPush = true;
+    else cleanSyncStatus();
+  }).catch(function(){
+    if(lastSentInfo && lastSentInfo.ver === toSend.ver) lastSentInfo = null;
+  }).then(function(){
+    pushing = false;
+    if(pendingPush){ pendingPush = false; pushRoom(); }
+  });
+}
 function pushRoom(){
   if(!roomId) return;
   if(settingsUnlocked) return; // 設定の編集中は送信しない（「設定の変更を確定する」でまとめて送る）
@@ -1906,88 +2142,43 @@ function pushRoom(){
   var snap = localPayload();
   if(!hasDirty() && payloadSignature(snap) === lastSignature){ cleanSyncStatus(); return; }
   var sentUnits = JSON.parse(JSON.stringify(dirtyMap));
+  var toSend = snap;
+  if(hasSettingsDirty()){
+    toSend.settingsVer = (basePayload ? (basePayload.settingsVer || 0) : 0) + 1;
+    toSend.settingsBy = myDisplayName();
+    toSend.settingsAt = Date.now();
+    toSend.settingsMsg = pendingSettingsMsg || diffSettingsSummary(basePayload || toSend, toSend);
+  } else if(basePayload){
+    // 設定は既知のブローカー側の版を維持する（スコアだけの送信で設定を巻き戻さない）
+    var bm = settingsMetaOf(basePayload);
+    toSend.settingsVer = bm.ver; toSend.settingsBy = bm.by; toSend.settingsAt = bm.at; toSend.settingsMsg = bm.msg;
+  }
+  pendingSettingsMsg = null;
+  toSend.ver = roomRev + 1; toSend.rev = toSend.ver;
+  toSend.writer = clientId; toSend.updatedBy = clientId; toSend.updatedAt = Date.now();
+  var baseRef = basePayload;
   pushing = true;
   setSyncStatus("送信中…", "wait");
-  storeGet(roomId).then(function(raw){
-    var latest = sanitizePayload(raw);
-    if(!latest) throw new Error("bad remote");
-    var remoteVer = payloadVer(latest);
-    var toSend;
-    if(remoteVer === roomRev && payloadSignature(latest) === lastSignature){
-      // 保存先は既知の内容のまま：ローカル状態をそのまま送る
-      toSend = snap;
-      if(hasSettingsDirty()){
-        toSend.settingsVer = (basePayload ? (basePayload.settingsVer || 0) : 0) + 1;
-        toSend.settingsBy = myDisplayName();
-        toSend.settingsAt = Date.now();
-        toSend.settingsMsg = pendingSettingsMsg || diffSettingsSummary(basePayload || toSend, toSend);
-      }
-      pendingSettingsMsg = null;
-    } else {
-      // 保存先が進んでいる／書き換わっている：取り込んでから自分の分を載せ直す
-      incorporateRemote(latest);
-      toSend = localPayload();
-      if(hasSettingsDirty()){
-        toSend.settingsVer = Math.max(basePayload ? (basePayload.settingsVer || 0) : 0, latest.settingsVer || 0) + 1;
-        toSend.settingsBy = myDisplayName();
-        toSend.settingsAt = Date.now();
-        toSend.settingsMsg = pendingSettingsMsg || diffSettingsSummary(latest, toSend);
-      } else {
-        var m = settingsMetaOf(basePayload || latest);
-        toSend.settingsVer = m.ver; toSend.settingsBy = m.by; toSend.settingsAt = m.at; toSend.settingsMsg = m.msg;
-      }
-      pendingSettingsMsg = null;
-      sentUnits = JSON.parse(JSON.stringify(dirtyMap));
-      if(!hasDirty() && payloadSignature(toSend) === lastSignature){
-        // 取り込みだけで自分の状態と保存先が一致した：送るものはない
-        everConnected = true;
-        cleanSyncStatus();
-        return;
-      }
+  armWatchFrom(sentUnits);
+  lastSentInfo = {ver: toSend.ver, signature: payloadSignature(toSend)};
+  mqttPublishState(roomId, toSend).then(function(){
+    // ブローカーが受理した（PUBACK）。確定の判定は自分のエコー受信でも行うが、
+    // 送信中に他の更新を取り込んでいなければ、ここで楽観的に基準を進める
+    everConnected = true;
+    if(basePayload === baseRef){
+      roomRev = toSend.ver;
+      basePayload = JSON.parse(JSON.stringify(toSend));
+      lastSignature = payloadSignature(toSend);
+      settingsMeta = settingsMetaOf(toSend);
+      dirtyMap = {};
+      refreshDirty();
     }
-    toSend.ver = roomRev + 1; toSend.rev = toSend.ver;
-    toSend.writer = clientId; toSend.updatedBy = clientId; toSend.updatedAt = Date.now();
-    armWatchFrom(sentUnits);
-    return storePut(roomId, toSend).then(function(){
-      // 書き込み確認：読み直して、自分の版（ver/writer）がそのまま残っているか確かめる
-      return storeGet(roomId).then(function(rawBack){
-        var back = sanitizePayload(rawBack);
-        if(back && payloadVer(back) === toSend.ver && back.writer === clientId){
-          roomRev = toSend.ver;
-          basePayload = JSON.parse(JSON.stringify(toSend));
-          lastSignature = payloadSignature(toSend);
-          settingsMeta = settingsMetaOf(toSend);
-          dirtyMap = {};
-          everConnected = true;
-          cleanSyncStatus();
-        } else if(back){
-          // 直後に別の端末が上書きした：取り込み直し、自分の未送信分と見守り分は保持して送り直す
-          incorporateRemote(back);
-          everConnected = true;
-          setSyncStatus("他の人の更新を取り込みました " + timeStr(), "wait");
-          toast("他の人の更新を取り込みました");
-          pendingPush = true;
-        } else {
-          // 読み直し結果が解釈できない：確定とは言わず、次回の読み込みで照合する（watch が見守る）
-          roomRev = toSend.ver;
-          basePayload = JSON.parse(JSON.stringify(toSend));
-          lastSignature = payloadSignature(toSend);
-          settingsMeta = settingsMetaOf(toSend);
-          dirtyMap = {};
-          everConnected = true;
-          setSyncStatus("確認待ち（次回の読み込みで照合します） " + timeStr(), "wait");
-        }
-      }, function(){
-        // 読み直しに失敗した場合も確定とは言わない（watch が次回ポーリングで照合する）
-        roomRev = toSend.ver;
-        basePayload = JSON.parse(JSON.stringify(toSend));
-        lastSignature = payloadSignature(toSend);
-        settingsMeta = settingsMetaOf(toSend);
-        dirtyMap = {};
-        setSyncStatus("確認待ち（次回の読み込みで照合します） " + timeStr(), "wait");
-      });
-    });
+    if(hasDirty()) pendingPush = true;
+    else if(hasWatch()) setSyncStatus("送信を確認しました（見守り中） " + timeStr(), "wait");
+    else cleanSyncStatus();
   }).catch(function(){
+    // 送れなかった分は dirty のまま残る（再接続後に送り直す）。確定とは言わない
+    if(lastSentInfo && lastSentInfo.ver === toSend.ver) lastSentInfo = null;
     setSyncStatus("オフライン：この端末で入力を続けられます（復帰後に自動で同期します）", "off");
   }).then(function(){
     pushing = false;
@@ -1999,42 +2190,26 @@ function isEditingText(){
   if(!a) return false;
   return a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.tagName === "SELECT";
 }
+/* 定期的なローカル再確認（通信はしない）:
+   - 入力中だったために保留した受信分の取り込み
+   - 最後に取り込んだブローカー側の状態に対する、見守り（watch）の残存確認と期限処理
+   - 未送信分（dirty）の送り直し */
 function pollRoom(){
-  if(!roomId || pushing) return;
-  storeGet(roomId).then(function(raw){
-    var latest = sanitizePayload(raw);
-    if(!latest) return;
-    var rv = payloadVer(latest);
-    // 版数が同じでも中身が変わっている（同時書き込みの上書き）ことがあるため、
-    // 署名と見守り照合でも判定する
-    var lost = checkWatch(latest);
-    var settingsEvent = (latest.settingsVer || 0) !== (basePayload ? (basePayload.settingsVer || 0) : 0)
-      || settingsSig(latest) !== (basePayload ? settingsSig(basePayload) : "")
-      || (settingsMeta.ver || 0) > (latest.settingsVer || 0);
-    if(rv <= roomRev && payloadSignature(latest) === lastSignature && !lost.length && !settingsEvent){
-      cleanSyncStatus();
+  if(!roomId) return;
+  if(pendingRemote && !isEditingText()){
+    var p = pendingRemote; pendingRemote = null;
+    handleIncomingRemote(p);
+    return;
+  }
+  if(basePayload && !pushing){
+    var lost = checkWatch(basePayload);
+    if(lost.length && !isEditingText()){
+      handleIncomingRemote(JSON.parse(JSON.stringify(basePayload)));
       return;
     }
-    if(isEditingText()){
-      pendingRemote = latest;
-      if(lost.length) setSyncStatus("競合を検出しました（入力が終わったら取り込みます）", "wait");
-      return;
-    }
-    pendingRemote = null;
-    var rep = incorporateRemote(latest);
-    everConnected = true;
-    if(rep.needsPush){
-      setSyncStatus(rep.lostRecovered.length ? "競合を検出：自分の入力を載せ直しています…" : "他の人の更新を取り込みました " + timeStr(), "wait");
-      if(rep.hadDirty && !rep.lostRecovered.length) toast("他の人の入力を取り込みました");
-      if(rep.lostRecovered.length) toast("競合を検出：消えていた自分の入力を載せ直しました");
-      pushRoom();
-    } else {
-      cleanSyncStatus();
-      toast("他の人の入力が反映されました");
-    }
-  }).catch(function(){
-    if(roomId) setSyncStatus("オフライン：この端末で入力を続けられます（復帰後に自動で同期します）", "off");
-  });
+    if(mqttClient && mqttClient.connected && !hasDirty()) cleanSyncStatus();
+  }
+  if(!pushing && hasDirty()) pushRoom();
 }
 setInterval(function(){ if(roomId && !document.hidden) pollRoom(); }, 4000);
 setInterval(function(){
@@ -2075,14 +2250,77 @@ function rebuildMySelects(){
 }
 function setMyPi(v){
   myPi = (v === "" || v == null) ? null : +v;
+  focusMine = (myPi != null); // 自分を選んだら、入力の既定は「自分のスコアだけ」にする
+  saveMyPiLocal();
   rebuildMySelects();
   if(currentView === "input") renderInput();
   if(myPi != null) toast("あなたは「" + (state.players[myPi].name || ("プレイヤー" + (myPi + 1))) + "」です");
+}
+/* 「自分」の選択は端末に保持する（同期はしない。同じルームへの再入室時に復元する） */
+var MYPI_LS_PREFIX = "golfOlympicMyPi:";
+function saveMyPiLocal(){
+  try {
+    if(!roomId) return;
+    if(myPi != null) localStorage.setItem(MYPI_LS_PREFIX + roomId, String(myPi));
+    else localStorage.removeItem(MYPI_LS_PREFIX + roomId);
+  } catch(e){}
+}
+function restoreMyPiLocal(id){
+  try {
+    var v = localStorage.getItem(MYPI_LS_PREFIX + id);
+    if(v === null || v === "") return false;
+    var n = parseInt(v, 10);
+    if(isFinite(n) && n >= 0 && n < state.players.length){ myPi = n; return true; }
+  } catch(e){}
+  return false;
+}
+/* ルーム入室時に「私は ○○ です」を選んでもらう案内（選ばなくても従来どおり使える） */
+function showMyPickPrompt(){
+  try {
+    hideMyPickPrompt();
+    var overlay = document.createElement("div");
+    overlay.className = "mypick-overlay";
+    overlay.id = "myPickOverlay";
+    var box = document.createElement("div");
+    box.className = "mypick-box";
+    var title = document.createElement("div");
+    title.className = "mypick-title";
+    title.textContent = "あなたは誰ですか？";
+    box.appendChild(title);
+    var hint = document.createElement("p");
+    hint.className = "hint";
+    hint.textContent = "自分の名前を選ぶと、スコア入力の画面が「自分のスコアだけを大きく入力する画面」になります。全員の表はタブでいつでも見られます。";
+    box.appendChild(hint);
+    state.players.forEach(function(pl, i){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn primary mypick-btn";
+      b.textContent = "私は " + (pl.name || ("プレイヤー" + (i + 1))) + " です";
+      b.addEventListener("click", function(){ hideMyPickPrompt(); setMyPi(i); });
+      box.appendChild(b);
+    });
+    var later = document.createElement("button");
+    later.type = "button";
+    later.className = "btn mypick-btn";
+    later.textContent = "あとで選ぶ";
+    later.addEventListener("click", function(){ hideMyPickPrompt(); });
+    box.appendChild(later);
+    overlay.appendChild(box);
+    document.body.appendChild(overlay);
+  } catch(e){}
+}
+function hideMyPickPrompt(){
+  try {
+    var ov = document.getElementById("myPickOverlay");
+    if(ov){ ov.style.display = "none"; if(ov.remove) ov.remove(); }
+  } catch(e){}
 }
 function startRoom(id, payload){
   var sp0 = sanitizePayload(payload);
   if(sp0) payload = sp0;
   roomId = id;
+  myPi = null; focusMine = false;
+  if(restoreMyPiLocal(id)) focusMine = true; // 同じ端末・同じルームなら前回の「自分」を引き継ぐ
   roomRev = payload ? (payloadVer(payload) || 1) : 1;
   dirtyMap = {};
   watchMap = {};
@@ -2096,50 +2334,76 @@ function startRoom(id, payload){
   try { history.replaceState(null, "", "#r=" + id); } catch(e){}
   renderRoomUI();
   setSyncStatus("同期済み " + timeStr(), "live");
+  if(myPi == null) showMyPickPrompt();
 }
 function createRoom(){
   var btn = $("btnCreateRoom");
   btn.disabled = true; btn.textContent = "ルームを作成中…";
   setSyncStatus("ルームを作成中…", "wait");
   var p = localPayload(); p.rev = 1; p.ver = 1; p.writer = clientId; p.updatedAt = Date.now(); p.updatedBy = clientId;
-  storeCreate(p).then(function(id){
-    startRoom(id, p);
-    toast("ルームを作成しました。「参加リンクを送る」ボタンから全員に送ってください");
-  }).catch(function(){
-    setSyncStatus("ルームを作成できませんでした（通信エラー）。単独モードで続行できます", "off");
-    toast("ルームを作成できませんでした。通信環境を確認してください");
-  }).then(function(){
-    btn.disabled = false; btn.textContent = "ルームを作る（連動を開始）";
-  });
+  var code = genRoomCode();
+  createCode = code;
+  ensureMqtt()
+    .then(function(){ return waitMqttConnected(15000); })
+    .then(function(){ return mqttSubscribe(code); })
+    .then(function(){
+      lastSentInfo = {ver: 1, signature: payloadSignature(p)};
+      return mqttPublishState(code, p);
+    })
+    .then(function(){
+      // PUBACK を確認できた＝ブローカーが保持状態として受理した
+      createCode = null;
+      startRoom(code, p);
+      toast("ルームを作成しました。「参加リンクを送る」ボタンから全員に送ってください");
+    })
+    .catch(function(){
+      createCode = null;
+      lastSentInfo = null;
+      setSyncStatus("ルームを作成できませんでした（通信エラー）。単独モードで続行できます", "off");
+      toast("ルームを作成できませんでした。通信環境を確認してください");
+    })
+    .then(function(){
+      btn.disabled = false; btn.textContent = "ルームを作る（連動を開始）";
+    });
 }
 function joinRoom(code, silent){
-  var hadPrefix = /^\s*x-/i.test(String(code || ""));
   code = String(code || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
-  if(hadPrefix && code.charAt(0) === "x" && code.length > 1) code = ROOM_FALLBACK_PREFIX + code.slice(1);
   if(!code){ if(!silent) toast("ルームコードを入力してください"); return; }
   setSyncStatus("ルームに接続中…", "wait");
-  storeGet(code).then(function(payload){
-    enterRoom(code, payload);
-  }).catch(function(){
-    if(isFallbackRoom(code)){ joinFail(); return; }
-    // 切替前の ExtendsClass 時代のコードでも入れるよう、そちらも探す
-    ecGet(code).then(function(payload){
-      enterRoom(ROOM_FALLBACK_PREFIX + code, payload);
-    }).catch(function(){ joinFail(); });
-  });
-  function enterRoom(id, payload){
-    applyPayload(payload);
-    startRoom(id, payload);
-    toast("ルームに参加しました。全員の入力が連動します");
-  }
-  function joinFail(){
-    setSyncStatus("ルームが見つかりませんでした", "off");
-    if(!silent) toast("ルームが見つかりませんでした。コードを確認してください");
-  }
+  ensureMqtt()
+    .then(function(){ return waitMqttConnected(15000); })
+    .then(function(){
+      return new Promise(function(resolve, reject){
+        var timer = setTimeout(function(){
+          if(joinWaiter && joinWaiter.code === code){ joinWaiter = null; reject(new Error("room not found")); }
+        }, 7000);
+        var reqTimer = setTimeout(function(){
+          // 保持状態が届かなければ、在室メンバーへ状態を再要求する
+          if(joinWaiter && joinWaiter.code === code) sendStateRequest(code);
+        }, 2500);
+        joinWaiter = {code: code, resolve: resolve, reject: reject, timer: timer, reqTimer: reqTimer};
+        mqttSubscribe(code).catch(function(){ /* 購読に失敗した場合はタイムアウトで「見つかりません」になる */ });
+      });
+    })
+    .then(function(payload){
+      applyPayload(payload);
+      startRoom(code, payload);
+      toast("ルームに参加しました。全員の入力が連動します");
+    })
+    .catch(function(){
+      joinWaiter = null;
+      setSyncStatus("ルームが見つかりませんでした", "off");
+      if(!silent) toast("ルームが見つかりませんでした。コードを確認してください");
+    });
 }
 function leaveRoom(){
   roomId = null; roomRev = 0; basePayload = null; lastSignature = ""; pendingRemote = null; everConnected = false; dirtyMap = {};
-  watchMap = {}; pendingSettingsMsg = null; settingsUnlocked = false;
+  watchMap = {}; pendingSettingsMsg = null; settingsUnlocked = false; lastSentInfo = null;
+  if(mqttClient && mqttTopic){
+    mqttClient.unsubscribe(mqttTopic, function(){});
+    mqttClient.unsubscribe(mqttTopic + "/req", function(){});
+    mqttTopic = null;
+  }
   try { history.replaceState(null, "", "#"); } catch(e){}
   renderRoomUI();
   toast("ルームから抜けました（単独モード）。この端末のデータはそのまま残ります");
@@ -2166,6 +2430,17 @@ var _renderInputSync = renderInput;
 renderInput = function(){
   _renderInputSync();
   var list = $("entryList");
+  if(list && list.classList) list.classList.toggle("mine-only", !!(focusMine && myPi != null));
+  // 自分専用画面では、自分の合計（グロス／パット／オリンピック点）をその場で表示する
+  try {
+    if(list && focusMine && myPi != null && typeof playerTotals === "function" && typeof olympicPoints === "function"){
+      var mt = playerTotals(myPi), mo = olympicPoints(myPi);
+      var bar = document.createElement("div");
+      bar.className = "my-totals-bar";
+      bar.textContent = "あなたの合計　グロス " + mt.gross + "（" + mt.entered + "/18ホール入力済）　パット " + mt.putts + "　オリンピック " + fmtPts(mo.total) + "点";
+      list.insertBefore(bar, (list.children && list.children[0]) || null);
+    }
+  } catch(e){}
   if(list){
     var cards = list.querySelectorAll(".entry");
     for(var i = 0; i < cards.length; i++){

@@ -373,6 +373,16 @@ body{background:#fff}
 <button data-m="gross">グロス</button>
 </div>
 <p class="hint" id="methodHint" style="margin:8px 0 0">各プレイヤーの持ちハンデを引いてネットで順位を決めます。</p>
+<div id="dpCapRow" style="display:none;margin-top:10px">
+<label class="fl" for="inDpCap">ダブルペリアのハンデ上限</label>
+<select id="inDpCap">
+<option value="36">上限 36（既定）</option>
+<option value="40">上限 40</option>
+<option value="48">上限 48</option>
+<option value="0">上限なし</option>
+</select>
+<p class="hint" style="margin:6px 0 0">ダブルペリアで計算されるハンデの上限です。「順位の決め方」がダブルペリアのときだけ効きます。この設定は参加者全員に同期されます。</p>
+</div>
 </div>
 
 <h2 class="sec"><span class="no">2</span>プレイヤー（5人打ち対応）</h2>
@@ -576,6 +586,7 @@ hole: 0,
 yen: 100, roundUnit: 100, roundMode: "round", currency: "JPY",
 medalPts: {diamond:8, platinum:5, gold:4, silver:3, bronze:2, iron:1, sand:3, birdie:3, eagle:10, nearpin:3, keshi:1, sao:3},
 carryover: true,
+dpCap: 36,
 dpHidden: [],
 ceremonyStep: null
 };
@@ -627,6 +638,14 @@ var iy=$("inYen"); if(iy) iy.disabled=locked;
 var ru=$("inRoundUnit"); if(ru) ru.disabled=locked;
 var rm=$("inRoundMode"); if(rm) rm.disabled=locked;
 var bs=$("btnParStd"); if(bs) bs.disabled=locked;
+syncDpCapUI();
+}
+/* FIX7_20261204: ハンデ上限の選択欄は「順位の決め方」がダブルペリアのときだけ出し、
+   表示値とロック状態を現在の設定に合わせる。 */
+function syncDpCapUI(){
+var row=$("dpCapRow"); if(row) row.style.display = state.method==="dp"? "" : "none";
+var sel=$("inDpCap");
+if(sel){ sel.value=String(dpCapLimit()); sel.disabled=settingsLocked(); }
 }
 function playerTotals(pi){
 var out=0,inn=0,outN=0,innN=0,putts=0,entered=0,h;
@@ -716,13 +735,19 @@ return {total:total, counts:counts, birdie:birdie, eagle:eagle, keshi:keshi,
 saoWin:saoWin, saoLose:saoLose, saoNet:saoNet, nearpinPts:npPts, nearpinHoles:pa.holes[pi],
 medalTotalPts:medalTotalPts, keshiPts:khPts, sand:sand, sandPts:sandPts};
 }
+/* FIX7_20261204: ダブルペリアのハンデ上限を設定化（Dai裁定 2026-12-04）。
+   state.dpCap は 36/40/48 のいずれか、または 0=上限なし。既定は36。
+   dpCap を持たない旧データは無害化で36に落ちるため、既存ルームの計算は変わらない。 */
+function dpCapLimit(){ var c=state.dpCap; return (c===0||c===40||c===48)? c : 36; }
+function applyDpCap(hd){ var cap=dpCapLimit(); if(cap>0 && hd>cap) hd=cap; if(hd<0) hd=0; return hd; }
+function dpCapText(){ var cap=dpCapLimit(); return cap>0? "上限"+cap : "上限なし"; }
 /* Provisional double-peoria handicap estimated from entered hidden holes only. */
 function dpHandicapProv(pi){
 var enteredHidden=state.dpHidden.filter(function(h){ return state.scores[pi][h].s!=null;});
 if(!enteredHidden.length) return 0;
 var sum=0; enteredHidden.forEach(function(h){ sum+=state.scores[pi][h].s;});
 var hd=(sum*(18/enteredHidden.length)-parTotal())*0.8;
-if(hd>36) hd=36; if(hd<0) hd=0;
+hd=applyDpCap(hd);
 return Math.round(hd*10)/10;
 }
 /* In-progress stats over entered holes only (for the progress view). */
@@ -765,7 +790,7 @@ if(k===0) return 0;
 var sum=0; state.dpHidden.forEach(function(h){ var s=state.scores[pi][h].s; if(s!=null) sum+=s;});
 // standard double peoria: (hidden sum x 18/k - par) x 0.8 ; k=12 gives x1.5
 var hd = (sum*(18/k) - parTotal())*0.8;
-if(hd>36) hd=36; if(hd<0) hd=0;
+hd = applyDpCap(hd);
 return Math.round(hd*10)/10;
 }
 function netOf(pi){
@@ -908,7 +933,7 @@ function refreshAutoTitle(){
 
 var METHOD_HINTS = {
 hdcp:"各プレイヤーの持ちハンデを引いてネットで順位を決めます。",
-dp:"隠しホール12ホールのスコアからハンデを自動計算します（上限36）。隠しホールはランダムに決まり、全員の入力が終わるまで、どの画面にも表示されません。入力完了後に「順位・精算」タブで一覧と計算の内訳が開示されます。",
+dp:"隠しホール12ホールのスコアからハンデを自動計算します（ハンデの上限は下の「ダブルペリアのハンデ上限」で選べます・既定36）。隠しホールはランダムに決まり、全員の入力が終わるまで、どの画面にも表示されません。入力完了後に「順位・精算」タブで一覧と計算の内訳が開示されます。",
 gross:"ハンデなし、グロススコアだけで順位を決めます。"
 };
 $("segMethod").querySelectorAll("button").forEach(function(b){
@@ -917,8 +942,17 @@ if(settingsLocked()){ toast("ラウンド開始後は設定がロックされて
 state.method=b.dataset.m;
 $("segMethod").querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x===b);});
 $("methodHint").textContent = METHOD_HINTS[state.method];
+syncDpCapUI();
 renderPlayers();
 });
+});
+/* FIX7_20261204: ダブルペリアのハンデ上限の選択（36/40/48/上限なし、既定36）。
+   同期される設定（SETTINGS_KEYS）として保存され、設定変更フローにも乗る。 */
+var inDpCapEl=$("inDpCap");
+if(inDpCapEl) inDpCapEl.addEventListener("change", function(){
+if(settingsLocked()){ toast("ラウンド開始後は設定がロックされています。「設定を変更する」ボタンから変更してください"); this.value=String(dpCapLimit()); return;}
+var v=parseInt(this.value,10);
+state.dpCap=(v===40||v===48||v===0)? v : 36;
 });
 
 function setPlayerCount(n){
@@ -1519,7 +1553,7 @@ var mult = k? String(Math.round(18/k*100)/100) : "0";
 var list=state.dpHidden.map(function(h){return h+1;}).join("・");
 var html='<label class="fl" style="margin-top:0">ダブルペリア隠しホール（開示）</label>'
 +'<p style="margin:0 0 8px">隠しホール（'+k+'ホール）：<b>'+list+'</b></p>'
-+'<p class="hint" style="margin:0 0 8px">隠しホールはランダムに決まります。全員の入力が終わるまでは、どの画面にも表示されません。ハンデは「（隠しホールの合計 × '+mult+' − パー合計 '+parTotal()+'）× 0.8」（上限36・マイナスは0）で計算しています。</p>';
++'<p class="hint" style="margin:0 0 8px">隠しホールはランダムに決まります。全員の入力が終わるまでは、どの画面にも表示されません。ハンデは「（隠しホールの合計 × '+mult+' − パー合計 '+parTotal()+'）× 0.8」（'+dpCapText()+'・マイナスは0）で計算しています。</p>';
 html+='<table class="rank"><tr><th style="text-align:left">プレイヤー</th><th>隠しH合計</th><th>ハンデ</th><th>ネット</th></tr>';
 state.players.forEach(function(p,pi){
 var sum=0; state.dpHidden.forEach(function(h){ var s=state.scores[pi][h].s; if(s!=null) sum+=s; });
@@ -1741,7 +1775,7 @@ var joinWaiter = null;      // 参加待ち {code, resolve, reject, timer, reqTi
 var createCode = null;      // 作成処理中のルームコード（作成直後のエコーを取り込まないため）
 var lastRemoteAt = 0;       // 最後にブローカーから状態を受け取った時刻（再接続時の再要求判定用）
 var lastReqRespondAt = 0;   // 状態リクエストへ最後に応答した時刻（応答の間引き用）
-var SETTINGS_KEYS = ["date", "course", "title", "startTime", "method", "yen", "roundUnit", "roundMode", "currency", "carryover", "pars", "medalPts", "dpHidden"];
+var SETTINGS_KEYS = ["date", "course", "title", "startTime", "method", "dpCap", "yen", "roundUnit", "roundMode", "currency", "carryover", "pars", "medalPts", "dpHidden"];
 var WATCH_CONFIRM_MS = 5000;   // 送信後、この時間が過ぎた後の読み込みで残存を確認できたら見守りを終える
 var WATCH_GIVEUP = 3;          // 同じセルへの載せ直しの上限（取り合いになったら諦めて相手を優先）
 var watchMap = {};             // 送信済みセルの見守り: キー → {value, at, tries}
@@ -1766,6 +1800,10 @@ var dirtyMap = {};          // 未送信の変更（basePayload との差分）:
    独立フラグ sd にし、メダルと併記可能にした。旧形式 m:"sand" のデータは受信時に
    sd:true へ読み替えるため、既存ルームの計算結果は変わらない。(3) 精算の残差は
    最もマイナスの人で調整する現行方式のまま（変更なし）。 */
+/* FIX7_20261204（Dai裁定 2026-12-04）: ダブルペリアのハンデ上限を固定値36から
+   設定化した。選択肢は 36/40/48/上限なし（state.dpCap、0=上限なし）、既定は36。
+   同期設定（SETTINGS_KEYS）に含め、dpHandicap／dpHandicapProv の両方に適用する。
+   dpCap を持たない旧データは無害化で36になるため、既存ルームの計算は変わらない。 */
 var DEFAULT_MEDAL_PTS = {diamond:8, platinum:5, gold:4, silver:3, bronze:2, iron:1, sand:3, birdie:3, eagle:10, nearpin:3, keshi:1, sao:3};
 var MEDAL_KEY_LIST = MEDALS.map(function(m){ return m.key; });
 
@@ -2043,7 +2081,7 @@ function localPayload(){
   return {
     v: 1, rev: roomRev, ver: roomRev, writer: clientId,
     settingsVer: settingsMeta.ver, settingsBy: settingsMeta.by, settingsAt: settingsMeta.at, settingsMsg: settingsMeta.msg,
-    date: state.date, course: state.course, title: state.title, startTime: state.startTime, method: state.method,
+    date: state.date, course: state.course, title: state.title, startTime: state.startTime, method: state.method, dpCap: state.dpCap,
     players: JSON.parse(JSON.stringify(state.players)),
     pars: state.pars.slice(),
     scores: JSON.parse(JSON.stringify(state.scores)),
@@ -2056,7 +2094,7 @@ function localPayload(){
   };
 }
 function payloadSignature(p){
-  return JSON.stringify([p.date, p.course, p.title, p.startTime, p.method, p.players, p.pars, p.scores,
+  return JSON.stringify([p.date, p.course, p.title, p.startTime, p.method, p.dpCap, p.players, p.pars, p.scores,
     p.yen, p.roundUnit, p.roundMode, p.currency, p.medalPts, p.carryover, p.dpHidden, p.ceremony]);
 }
 /* ---------- 受信データの無害化 ----------
@@ -2097,6 +2135,10 @@ function sanitizePayload(p){
   out.title = String(p.title == null ? "" : p.title).slice(0, 80);
   out.startTime = (typeof p.startTime === "string" && /^\d{2}:\d{2}$/.test(p.startTime)) ? p.startTime : "";
   out.method = (p.method === "hdcp" || p.method === "dp" || p.method === "gross") ? p.method : "hdcp";
+  /* FIX7: ダブルペリアのハンデ上限（数値の36/40/48、0=上限なし）。無い・数値でない・
+     範囲外の値は既定36に落とす（旧データ互換。null等を「上限なし」と誤読しない） */
+  var dpc7 = (typeof p.dpCap === "number" && isFinite(p.dpCap)) ? Math.round(p.dpCap) : NaN;
+  out.dpCap = (dpc7 === 40 || dpc7 === 48 || dpc7 === 0) ? dpc7 : 36;
   var players = [];
   if(Array.isArray(p.players)){
     for(i = 0; i < p.players.length && i < 8; i++){
@@ -2162,6 +2204,7 @@ function applyPayload(p){
     state.date = sp.date; state.course = sp.course;
     state.title = sp.title; state.startTime = sp.startTime;
     state.method = sp.method;
+    state.dpCap = sp.dpCap;
     state.players = sp.players.map(function(x){ return {name: x.name, hdcp: x.hdcp}; });
     state.pars = sp.pars.slice();
     state.scores = JSON.parse(JSON.stringify(sp.scores));
@@ -2320,7 +2363,7 @@ function myDisplayName(){
   if(myPi != null && state.players[myPi] && state.players[myPi].name) return String(state.players[myPi].name).slice(0, 40);
   return "端末" + clientId;
 }
-var SETTING_LABELS = {date: "日付", course: "コース名", title: "コンペ名", startTime: "スタート時刻", method: "順位の決め方", yen: "1点の金額", roundUnit: "端数単位", roundMode: "端数の丸め方", currency: "通貨", carryover: "キャリーオーバー", pars: "パー", medalPts: "メダル点数", dpHidden: "隠しホール"};
+var SETTING_LABELS = {date: "日付", course: "コース名", title: "コンペ名", startTime: "スタート時刻", method: "順位の決め方", yen: "1点の金額", roundUnit: "端数単位", roundMode: "端数の丸め方", currency: "通貨", carryover: "キャリーオーバー", pars: "パー", medalPts: "メダル点数", dpHidden: "隠しホール", dpCap: "ダブルペリアのハンデ上限"};
 function settingValueText(k, p){
   var v = p[k];
   if(k === "yen") return v + (p.currency === "THB" ? "バーツ" : "円");
@@ -2328,6 +2371,7 @@ function settingValueText(k, p){
   if(k === "roundMode") return v === "floor" ? "切り捨て" : (v === "ceil" ? "切り上げ" : "四捨五入");
   if(k === "currency") return v === "THB" ? "バーツ" : "円";
   if(k === "method") return v === "dp" ? "ダブルペリア" : (v === "gross" ? "グロス" : "持ちハンデ");
+  if(k === "dpCap") return v === 0 ? "上限なし" : "上限" + v;
   if(k === "carryover") return v ? "あり" : "なし";
   if(k === "pars") return "合計" + v.reduce(function(a, b){ return a + b; }, 0);
   if(k === "dpHidden") return v.length + "ホール";

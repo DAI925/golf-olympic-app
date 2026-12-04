@@ -64,6 +64,12 @@ nav.tabs button.gated{opacity:.42}
 .ceremony-settle-arrow{font-size:34px;font-weight:900;line-height:1.15;color:var(--green)}
 .ceremony-settle-amt{font-size:46px;font-weight:900;line-height:1.15;margin-top:8px}
 .ceremony-settle-amt small{font-size:20px;font-weight:800;margin-left:2px}
+/* 表彰式の一覧表示（FIX7追加指示）: 1位発表後に全体を内訳つきで出す */
+.ceremony-table{width:100%;border-collapse:collapse;font-size:15px}
+.ceremony-table th,.ceremony-table td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right}
+.ceremony-table th{color:var(--ink2);font-size:13px}
+.ceremony-table tr:last-child td{border-bottom:0}
+.ceremony-table tr.ceremony-top td{background:#fff3bf;font-weight:800}
 .ceremony-new{animation:ceremonyIn .8s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes ceremonyIn{0%{opacity:0;transform:scale(.5)}100%{opacity:1;transform:scale(1)}}
 .ceremony-gold{background:linear-gradient(135deg,#fff7d6,#ffe98a);border-color:#d9a83c}
@@ -1377,10 +1383,14 @@ var stages=[];
 if(state.method==="dp") stages.push({type:"dp"});
 var ranks=rankings().filter(function(r){ return r.complete; });
 ranks.slice().sort(function(a,b){ return b.rank-a.rank; }).forEach(function(r){ stages.push({type:"rank", pi:r.pi, rank:r.rank}); });
+/* FIX7_20261204（追加指示・Dai 15:17）: 順位・オリンピックとも、発表中は名前だけを
+   大きく出し、1位まで発表し終えた時点で全体の一覧（内訳つき）を出す。 */
+if(ranks.length) stages.push({type:"rankAll"});
 var ops=state.players.map(function(p,pi){ return {pi:pi, pts:olympicPoints(pi).total}; });
 var sorted=ops.slice().sort(function(a,b){ return (b.pts-a.pts)||(a.pi-b.pi); });
 sorted.forEach(function(o,i){ o.orank=i+1; });
 sorted.slice().sort(function(a,b){ return b.orank-a.orank; }).forEach(function(o){ stages.push({type:"olympic", pi:o.pi, orank:o.orank, pts:o.pts}); });
+stages.push({type:"olyAll"});
 /* FIX7_20261204（追加指示・Dai 15:09）: 精算は送金1件を1段階として発表する。
    「誰から 誰へ いくら」が1件ずつ大きな文字で出るようにし、先の送金は見えない。 */
 var flows7=settlement().flows;
@@ -1490,15 +1500,41 @@ if(st.type==="rank"){
 var r=null; rankings().forEach(function(x){ if(x.pi===st.pi) r=x; });
 if(!r) return "";
 var medalCls = st.rank===1? " ceremony-gold": st.rank===2? " ceremony-silver": st.rank===3? " ceremony-bronze":"";
+/* FIX7（追加指示）: 発表中は名前だけ。内訳は1位の後の一覧（rankAll）で出す */
 return '<div class="'+cls+medalCls+'"><div class="ceremony-label">第'+st.rank+'位</div>'
-+'<div class="ceremony-big">'+esc(r.name)+'</div>'
-+'<div class="ceremony-sub">グロス '+r.gross+(state.method==="gross"? "" : '　ハンデ '+r.hd)+'　ネット '+r.net+'</div></div>';
++'<div class="ceremony-big">'+esc(r.name)+'</div></div>';
+}
+if(st.type==="rankAll"){
+var rows=rankings().filter(function(x){ return x.complete; }).sort(function(a,b){ return a.rank-b.rank; });
+var rh='<div class="'+cls+'"><div class="ceremony-label">順位一覧</div><table class="ceremony-table"><tr><th>順位</th><th style="text-align:left">名前</th><th>グロス</th>'+(state.method==="gross"? "" : "<th>ハンデ</th>")+'<th>ネット</th></tr>';
+rows.forEach(function(x){
+rh+='<tr'+(x.rank===1? ' class="ceremony-top"':"")+'><td>'+x.rank+'位</td><td style="text-align:left">'+esc(x.name)+'</td><td>'+x.gross+'</td>'+(state.method==="gross"? "" : '<td>'+x.hd+'</td>')+'<td><b>'+x.net+'</b></td></tr>';
+});
+return rh+'</table></div>';
 }
 if(st.type==="olympic"){
 var medalCls2 = st.orank===1? " ceremony-gold": st.orank===2? " ceremony-silver": st.orank===3? " ceremony-bronze":"";
+/* FIX7（追加指示）: 発表中は名前だけ。点数と内訳は1位の後の一覧（olyAll）で出す */
 return '<div class="'+cls+medalCls2+'"><div class="ceremony-label">オリンピック 第'+st.orank+'位</div>'
-+'<div class="ceremony-big">'+esc(state.players[st.pi].name)+'</div>'
-+'<div class="ceremony-sub">'+fmtPts(st.pts)+'点</div></div>';
++'<div class="ceremony-big">'+esc(state.players[st.pi].name)+'</div></div>';
+}
+if(st.type==="olyAll"){
+var oops=state.players.map(function(p,pi){ return {pi:pi, op:olympicPoints(pi)}; });
+oops.sort(function(a,b){ return (b.op.total-a.op.total)||(a.pi-b.pi); });
+var oh='<div class="'+cls+'"><div class="ceremony-label">オリンピック順位一覧</div><table class="ceremony-table"><tr><th>順位</th><th style="text-align:left">名前</th><th>点数</th><th style="text-align:left">内訳</th></tr>';
+oops.forEach(function(o,i){
+var op=o.op;
+var parts = MEDALS.filter(function(m){return op.counts[m.key]>0;}).map(function(m){ return m.name+"×"+op.counts[m.key];});
+if(op.eagle>0) parts.push("イーグル×"+op.eagle);
+if(op.birdie>0) parts.push("バーディー×"+op.birdie);
+if(op.nearpinHoles>0) parts.push("ニアピン（"+fmtPts(op.nearpinPts)+"点）");
+if(op.sand>0) parts.push("砂×"+op.sand);
+if(op.keshi>0) parts.push("消し×"+op.keshi);
+if(op.saoWin>0) parts.push("サオ成功×"+op.saoWin);
+if(op.saoLose>0) parts.push("サオ失敗×"+op.saoLose);
+oh+='<tr'+(i===0? ' class="ceremony-top"':"")+'><td>'+(i+1)+'位</td><td style="text-align:left">'+esc(state.players[o.pi].name)+'</td><td><b>'+fmtPts(op.total)+'点</b></td><td style="text-align:left">'+esc(parts.join(" "))+'</td></tr>';
+});
+return oh+'</table></div>';
 }
 if(st.type==="settle"){
 /* FIX7_20261204（追加指示）: 送金1件だけを大きく表示する（金額は特に大きく）。

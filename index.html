@@ -1558,9 +1558,9 @@ return '<svg class="'+(cls||"ceremony-medal")+'" viewBox="0 0 64 64" aria-hidden
 function ceremonyStageHtml(st, animate){
 var cls="ceremony-stage"+(animate? " ceremony-new":"");
 if(st.type==="dp"){
-return '<div class="'+cls+'"><div class="ceremony-label">ダブルペリア隠しホール発表</div>'
-+'<div class="ceremony-big">'+state.dpHidden.map(function(h){return h+1;}).join("・")+'</div>'
-+'<div class="ceremony-sub">（'+state.dpHidden.length+'ホール）</div></div>';
+/* FIX8_20261204（Dai 15:30）: 発表画面はその段階の対象だけを大きく出す。
+   見出し（「ダブルペリア隠しホール発表」）やホール数などの付帯情報は付けない。 */
+return '<div class="'+cls+'"><div class="ceremony-big">'+state.dpHidden.map(function(h){return h+1;}).join("・")+'</div></div>';
 }
 if(st.type==="rank"){
 var r=null; rankings().forEach(function(x){ if(x.pi===st.pi) r=x; });
@@ -1574,7 +1574,8 @@ return '<div class="'+cls+medalCls+'"><div class="ceremony-label">'+rankLabel(st
 }
 if(st.type==="rankAll"){
 var rows=rankings().filter(function(x){ return x.complete; }).sort(function(a,b){ return a.rank-b.rank; });
-var rh='<div class="'+cls+'"><div class="ceremony-label">順位一覧</div><table class="ceremony-table"><tr><th>順位</th><th style="text-align:left">名前</th><th>グロス</th>'+(state.method==="gross"? "" : "<th>ハンデ</th>")+'<th>ネット</th></tr>';
+/* FIX8_20261204（Dai 15:30）: 全体一覧の画面も見出しは付けず、表だけを出す。 */
+var rh='<div class="'+cls+'"><table class="ceremony-table"><tr><th>順位</th><th style="text-align:left">名前</th><th>グロス</th>'+(state.method==="gross"? "" : "<th>ハンデ</th>")+'<th>ネット</th></tr>';
 rows.forEach(function(x){
 rh+='<tr'+(x.rank===1? ' class="ceremony-top"':"")+'><td>'+medalSvg(x.rank,"ceremony-medal-sm")+rankLabel(x.rank)+'</td><td style="text-align:left">'+esc(x.name)+'</td><td>'+x.gross+'</td>'+(state.method==="gross"? "" : '<td>'+x.hd+'</td>')+'<td><b>'+x.net+'</b></td></tr>';
 });
@@ -1591,7 +1592,7 @@ return '<div class="'+cls+medalCls2+'"><div class="ceremony-label">オリンピ�
 if(st.type==="olyAll"){
 var oops=state.players.map(function(p,pi){ return {pi:pi, op:olympicPoints(pi)}; });
 oops.sort(function(a,b){ return (b.op.total-a.op.total)||(a.pi-b.pi); });
-var oh='<div class="'+cls+'"><div class="ceremony-label">オリンピック順位一覧</div><table class="ceremony-table"><tr><th>順位</th><th style="text-align:left">名前</th><th>点数</th><th style="text-align:left">内訳</th></tr>';
+var oh='<div class="'+cls+'"><table class="ceremony-table"><tr><th>順位</th><th style="text-align:left">名前</th><th>点数</th><th style="text-align:left">内訳</th></tr>';
 oops.forEach(function(o,i){
 var op=o.op;
 var parts = MEDALS.filter(function(m){return op.counts[m.key]>0;}).map(function(m){ return m.name+"×"+op.counts[m.key];});
@@ -1608,9 +1609,11 @@ return oh+'</table></div>';
 }
 if(st.type==="settle"){
 /* FIX7_20261204（追加指示）: 送金1件だけを大きく表示する（金額は特に大きく）。
-   本番・デモともこの同じ描画を通る。通常の⑤一覧の精算表示は従来どおり。 */
-if(st.empty) return '<div class="'+cls+'"><div class="ceremony-label">精算</div><div class="ceremony-sub">精算はありません</div></div>';
-return '<div class="'+cls+'"><div class="ceremony-label">精算（'+(st.idx+1)+'件目／全'+st.count+'件）</div>'
+   本番・デモともこの同じ描画を通る。通常の⑤一覧の精算表示は従来どおり。
+   FIX8_20261204（Dai 15:30）: 「精算（n件目／全m件）」の段階カウンタは付帯情報
+   として廃止し、その送金1件だけを表示する。 */
+if(st.empty) return '<div class="'+cls+'"><div class="ceremony-big">精算はありません</div></div>';
+return '<div class="'+cls+'">'
 +'<div class="ceremony-settle-name">'+esc(state.players[st.from].name)+'</div>'
 +'<div class="ceremony-settle-arrow">⬇</div>'
 +'<div class="ceremony-settle-name">'+esc(state.players[st.to].name)+'</div>'
@@ -1637,15 +1640,20 @@ card.style.display="";
 var stages=ceremonyStages();
 var step=Math.min(state.ceremonyStep, stages.length);
 var isNew = state.ceremonyStep>ceremonySeenStep;
-var html='<div class="ceremony-head">🏆 表彰式'+(ceremonyDemo? '（デモ）':'')+'</div>';
+/* FIX8_20261204（Dai 15:30）: 発表画面には「🏆 表彰式」などのヘッダーを出さず、
+   前の結果も積み上げない。いまの段階の対象だけを表示する（進行ボタンは機能上
+   必要な最小限として残す）。最後の段階まで進めば、直前の全体一覧や最後の
+   精算がそのまま残り、「表彰式を終える」で通常表示に戻る。 */
+var html='';
 if(step===0){
-html+='<div class="ceremony-wait">表彰式が始まります</div><p class="hint" style="text-align:center">発表が始まるまでお待ちください</p>';
+html+='<div class="ceremony-wait">表彰式が始まります</div>';
 }
-for(var i=0;i<step;i++) html+=ceremonyStageHtml(stages[i], isNew && i===step-1);
+else{
+html+=ceremonyStageHtml(stages[step-1], isNew);
+}
 html+='<div class="btn-row" style="margin-top:14px">';
 if(step<stages.length) html+='<button class="btn primary" id="btnCeremonyNext" type="button" style="flex:1">次の発表へ</button>';
-else html+='<span class="hint" style="flex:1;text-align:center;align-self:center">すべての発表が終わりました</span>';
-html+='<button class="btn" id="btnCeremonyEnd" type="button">'+(ceremonyDemo? "デモを終える":"表彰式を終える")+'</button></div>';
+html+='<button class="btn" id="btnCeremonyEnd" type="button" style="flex:1">'+(ceremonyDemo? "デモを終える":"表彰式を終える")+'</button></div>';
 card.innerHTML=html;
 var nb=$("btnCeremonyNext"); if(nb) nb.addEventListener("click", nextCeremony);
 var eb=$("btnCeremonyEnd"); if(eb) eb.addEventListener("click", endCeremony);

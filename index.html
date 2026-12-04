@@ -798,6 +798,39 @@ if(win){ pool=0; lastWin=h; }
 }
 return {pool:pool, lastWinHole:lastWin};
 }
+/* FIX7_20261204（追加指示・Dai 15:22）: ハーフ終了時点の前半結果。
+   全員の1〜9番がそろったときだけ、前半グロスと前半時点のオリンピック点数を
+   ③経過に出す。オリンピック点数は前半9ホールだけで計算し直す（ニアピン・消しの
+   山も前半の中でだけ解決し、後半に持ち越した山はまだ誰の点数にもしない）。
+   ダブルペリアのネットや隠しホールに関わる数字はここには出さない。 */
+function frontNineComplete(){
+return state.players.every(function(p,pi){
+for(var h=0;h<9;h++){ if(state.scores[pi][h].s==null) return false; }
+return true;
+});
+}
+function frontNinePoints(pi){
+var medal=0, auto=0, sao=0, sand=0, h;
+for(h=0;h<9;h++){ var bd=holeBreakdown(pi,h); medal+=bd.medal; auto+=bd.auto; sao+=bd.sao; sand+=bd.sand; }
+var baseNP=state.medalPts.nearpin||0, keshiPts=state.medalPts.keshi||0;
+var npPts=0, khPts=0, pool=0;
+function winnersAt(hh){ var w=[]; for(var k=0;k<state.players.length;k++){ var c=state.scores[k][hh]; if(c.np && c.s!=null) w.push(k);} return w; }
+function keshiSum(hh){ var s=0; for(var k=0;k<state.players.length;k++){ var c=state.scores[k][hh]; if(c.kh && c.s!=null) s+=keshiPts*holeFactor(hh);} return s; }
+for(h=0;h<9;h++){
+var w=winnersAt(h);
+if(!state.carryover){
+if(w.indexOf(pi)>=0) npPts+=baseNP*holeFactor(h);
+var c0=state.scores[pi][h]; if(c0.kh && c0.s!=null) khPts+=keshiPts*holeFactor(h);
+} else if(state.pars[h]===3){
+pool += baseNP*holeFactor(h) + keshiSum(h);
+if(w.length){ if(w.indexOf(pi)>=0) npPts+=pool/w.length; pool=0; }
+} else {
+if(w.indexOf(pi)>=0) npPts+=baseNP*holeFactor(h);
+var c1=state.scores[pi][h]; if(c1.kh && c1.s!=null) khPts+=keshiPts*holeFactor(h);
+}
+}
+return {total: medal+auto+sao+sand+npPts+khPts, poolLeft: state.carryover? pool: 0};
+}
 function dpHandicap(pi){
 var k=state.dpHidden.length;
 if(k===0) return 0;
@@ -1347,6 +1380,22 @@ html+='<p style="margin:6px 0 0">現在 <b>'+fmtPts(cp.pool)+'点</b> が積み�
 html+='<p class="hint" style="margin:6px 0 0">現在、積み上がっている山はありません。'+(cp.lastWinHole>=0? "直近では "+(cp.lastWinHole+1)+"番ホールで山が受け取られました。":"")+'</p>';
 }
 html+='</div>';
+/* FIX7（ハーフ結果）: 全員の前半がそろったときだけ、前半の合計結果カードを出す。
+   後半・通算の結果と、ダブルペリアのネット・隠しホールに関わる数字は出さない。 */
+if(frontNineComplete()){
+var fh='<div class="card" style="border:2px solid var(--green)"><b>🏁 前半（1〜9番）の結果</b><table class="rank" style="margin-top:6px"><tr><th style="text-align:left">プレイヤー</th><th>前半グロス</th><th>オリンピック（前半）</th></tr>';
+var poolLeft9=0;
+state.players.forEach(function(p,pi){
+var g=0; for(var hh=0;hh<9;hh++) g+=state.scores[pi][hh].s;
+var fp=frontNinePoints(pi); poolLeft9=fp.poolLeft;
+fh+='<tr><td style="text-align:left">'+esc(p.name)+'</td><td><b>'+g+'</b></td><td>'+fmtPts(fp.total)+'点</td></tr>';
+});
+fh+='</table><p class="hint" style="margin:6px 0 0">全員の前半9ホールがそろったため、前半の合計だけを表示しています。後半・18ホール通算の結果は、全員の入力が終わるまで表示されません。'
++(state.method==="dp"? 'ダブルペリアの順位は、すべての入力が終わった後の精算で確定します。':"")
++(poolLeft9>0? '前半終了時点で、ニアピン・消しの山が '+fmtPts(poolLeft9)+'点 積み上がっています（後半のパー3ホールで受け取られます）。':"")
++'</p></div>';
+html+=fh;
+}
 order.forEach(function(s){
 var ps=s.ps, op=s.op;
 var vsTxt = ps.entered===0? "–" : (ps.vsPar===0? "イーブン" : ps.vsPar<0? ("−"+Math.abs(ps.vsPar)) : ("+"+ps.vsPar));

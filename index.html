@@ -593,7 +593,7 @@ body{background:#fff}
 <button data-c="on" class="on">あり</button>
 <button data-c="off">なし</button>
 </div>
-<p class="hint" style="margin-bottom:0">ルール：<b>9番・18番ホールは全てのポイントが2倍</b>です。メダル、バーディー、イーグル、ニアピン、消し、サオ（成功の＋も失敗の−も）、砂がすべて2倍になります。上の点数欄は1倍時の基本点で、9番・18番では自動で2倍にして集計します。たとえば5人打ちのダイヤ（8点）は9番・18番では16点です。<b>ダイヤモンドは5人打ちのとき8点、通常（5人以外）は7点</b>で、人数に合わせて自動で切り替わります（上の点数欄にも自動で反映されます）。<b>プラチナは5人打ちのとき5点</b>で、5人打ちでは自動で5点に固定されます（9番・18番では10点）。バーディー・イーグルはスコアから自動判定します（バーディー3点・イーグル10点、イーグルはバーディーと重複しません）。同じメダルは1ホールにつき1人だけが付けられます。プラチナは5人打ちのときだけ使えます。打数を入力していないホールのポイントは精算に入りません。サオは、付けたホールで1パットなら＋点数、3パット以上なら−点数、2パットは0点、0パット（チップイン）は対象外で0点です。砂は、バンカーから1回で出して、ワンパットで決めたときに付ける3点です（条件を満たしたときに手入力で付けます。自動判定はしません）。砂はメダルとは別の独立した項目なので、メダルと重ねて付けられます。ニアピンは1ホール1人まで。キャリーオーバー「あり」では、パー3ホールでニアピン獲得者がいないと、そのニアピンの点数（3点）は次のパー3ホールへ繰り越し、獲得した人がまとめて受け取ります（最後まで残った分は流れます）。<b>消しの点も連動します</b>：パー3ホールで付けた消しはその場では付かず、ニアピンの点数と一緒に山（プール）に積み上がって持ち越され、ニアピン獲得者がまとめて受け取ります（パー3以外で付けた消しは通常どおりその場で付きます）。パー3以外で付けたニアピンは通常の点数です。消しは1ホール1回までです（9番・18番では2倍）。<br>精算は「平均点との差 × 1点の金額」で計算し、支払いの受け渡しが最小回数になるよう組み合わせます。通貨は円とバーツ（THB）を切り替えられます。端数処理で合計がずれる場合は、残差を単位ずつ振り分けて調整するので、小さい金額が大きな精算に化けることはありません。</p>
+<p class="hint" style="margin-bottom:0">ルール：<b>9番・18番ホールは全てのポイントが2倍</b>です。メダル、バーディー、イーグル、ニアピン、消し、サオ（成功の＋も失敗の−も）、砂がすべて2倍になります。上の点数欄は1倍時の基本点で、9番・18番では自動で2倍にして集計します。たとえば5人打ちのダイヤ（8点）は9番・18番では16点です。<b>ダイヤモンドは5人打ちのとき8点、通常（5人以外）は7点</b>で、人数に合わせて自動で切り替わります（上の点数欄にも自動で反映されます）。<b>プラチナは5人打ちのとき5点</b>で、5人打ちでは自動で5点に固定されます（9番・18番では10点）。バーディー・イーグルはスコアから自動判定します（バーディー3点・イーグル10点、イーグルはバーディーと重複しません）。同じメダルは1ホールにつき1人だけが付けられます。プラチナは5人打ちのときだけ使えます。打数を入力していないホールのポイントは精算に入りません。サオは、付けたホールで1パットなら＋点数、3パット以上なら−点数、2パットは0点、0パット（チップイン）は対象外で0点です。砂は、バンカーから1回で出して、ワンパットで決めたときに付ける3点です（条件を満たしたときに手入力で付けます。自動判定はしません）。砂はメダルとは別の独立した項目なので、メダルと重ねて付けられます。ニアピンは1ホール1人まで。キャリーオーバー「あり」では、パー3ホールでニアピン獲得者がいないと、そのニアピンの点数（3点）は次のパー3ホールへ繰り越し、獲得した人がまとめて受け取ります（最後まで残った分は流れます）。<b>消しの点も連動します</b>：消しは、ホールを問わずその場では付かず、山（プール）に積み上がって持ち越され、パー3ホールでニアピン獲得者が出たときにまとめて受け取ります（消しが直接その場で点数になることはありません）。パー3以外で付けたニアピンは通常の点数です。消しは1ホール1回までです（9番・18番では2倍）。<br>精算は「（自分の点数 − 平均点）× 人数 × 1点の金額」で計算します（全員と個別に差額精算するのと同じ総額になります）。支払いの受け渡しは最小回数になるよう組み合わせます。通貨は円とバーツ（THB）を切り替えられます。端数処理で合計がずれる場合は、残差を単位ずつ振り分けて調整するので、小さい金額が大きな精算に化けることはありません。</p>
 </div>
 
 <div class="card" id="olymCard"></div>
@@ -748,8 +748,14 @@ function fmtPts(x){ return (Math.round(x*10)/10).toLocaleString("ja-JP");}
    Carryover ON: on par-3 holes, the nearpin points AND that hole's keshi points
    are pooled together; the nearpin winner takes the whole pool. If nobody wins
    the nearpin, the pool (including the doubled 9/18 amount) carries to the next
-   par-3 hole. Any pool left at the end is lost. On non-par-3 holes, nearpin and
-   keshi pay out directly. Entries on holes without strokes never count. */
+   par-3 hole. Any pool left at the end is lost. On non-par-3 holes, nearpin pays
+   out directly.
+   FIX13_20261205 (Dai ruling): keshi points go into the pool on EVERY hole
+   while carryover is on — keshi is never paid directly to a player. Each hole's
+   keshi is added to the pool before that hole's nearpin is decided, in hole
+   order, exactly as par-3 keshi already was. Carryover OFF is unchanged:
+   nearpin and keshi both pay out directly. Entries on holes without strokes
+   never count. */
 function poolAlloc(){
 var n=state.players.length, baseNP=state.medalPts.nearpin||0, keshiPts=state.medalPts.keshi||0;
 var npPer=[], khPer=[], npTot=[], holes=[], i, h, j;
@@ -769,12 +775,12 @@ var pool=0;
 for(h=0;h<18;h++){
 var w=winnersAt(h);
 var npBase=baseNP*holeFactor(h);
+pool += keshiSum(h); /* FIX13: 消しはホールを問わず山へ（そのホールのニアピン判定より前に加算） */
 if(state.pars[h]===3){
-pool += npBase + keshiSum(h);
+pool += npBase;
 if(w.length){ var sh=pool/w.length; w.forEach(function(pi){ npPer[pi][h]+=sh; npTot[pi]+=sh; holes[pi]++;}); pool=0;}
 } else {
 w.forEach(function(pi){ npPer[pi][h]+=npBase; npTot[pi]+=npBase; holes[pi]++;});
-payKeshiDirect(h);
 }
 }
 return {npPerHole:npPer, khPerHole:khPer, npPts:npTot, holes:holes, leftover:pool};
@@ -856,18 +862,18 @@ netProv=Math.round((t.gross-hdProv)*10)/10;
 }
 return {entered:t.entered, gross:t.gross, putts:t.putts, parSoFar:parSoFar, vsPar:vsPar, netProv:netProv, hdProv:hdProv};
 }
-/* Nearpin pool (incl. pooled keshi) still riding after the par-3 holes that
-   have actually been played so far. Holes nobody has entered yet do not
-   feed the pool yet. */
+/* Nearpin pool (incl. pooled keshi) still riding so far.
+   FIX13_20261205: keshi from EVERY hole feeds the pool (mirroring poolAlloc),
+   not just par-3 holes. The nearpin base points still come only from par-3
+   holes that have actually been played, and only a par-3 nearpin win clears
+   the pool. Holes nobody has entered yet do not feed the pool yet. */
 function currentPool(){
 if(!state.carryover) return {pool:0, lastWinHole:-1};
 var pool=0, lastWin=-1, baseNP=state.medalPts.nearpin||0, keshiPts=state.medalPts.keshi||0;
 for(var h=0;h<18;h++){
-if(state.pars[h]!==3) continue;
 var played=false, win=false, k;
-for(k=0;k<state.players.length;k++){ var c=state.scores[k][h]; if(c.s!=null){ played=true; if(c.np) win=true; } }
-if(!played) continue;
-pool+=baseNP*holeFactor(h);
+for(k=0;k<state.players.length;k++){ var c=state.scores[k][h]; if(c.s!=null){ played=true; if(c.np && state.pars[h]===3) win=true; } }
+if(state.pars[h]===3 && played) pool+=baseNP*holeFactor(h);
 for(k=0;k<state.players.length;k++){ var c2=state.scores[k][h]; if(c2.kh && c2.s!=null) pool+=keshiPts*holeFactor(h); }
 if(win){ pool=0; lastWin=h; }
 }
@@ -896,12 +902,12 @@ var w=winnersAt(h);
 if(!state.carryover){
 if(w.indexOf(pi)>=0) npPts+=baseNP*holeFactor(h);
 var c0=state.scores[pi][h]; if(c0.kh && c0.s!=null) khPts+=keshiPts*holeFactor(h);
-} else if(state.pars[h]===3){
-pool += baseNP*holeFactor(h) + keshiSum(h);
-if(w.length){ if(w.indexOf(pi)>=0) npPts+=pool/w.length; pool=0; }
 } else {
-if(w.indexOf(pi)>=0) npPts+=baseNP*holeFactor(h);
-var c1=state.scores[pi][h]; if(c1.kh && c1.s!=null) khPts+=keshiPts*holeFactor(h);
+pool += keshiSum(h); /* FIX13: 消しはホールを問わず山へ（前半分も poolAlloc と同じ扱い） */
+if(state.pars[h]===3){
+pool += baseNP*holeFactor(h);
+if(w.length){ if(w.indexOf(pi)>=0) npPts+=pool/w.length; pool=0; }
+} else if(w.indexOf(pi)>=0) npPts+=baseNP*holeFactor(h);
 }
 }
 return {total: medal+auto+sao+sand+npPts+khPts, poolLeft: state.carryover? pool: 0};
@@ -950,7 +956,9 @@ var n=state.players.length;
 var pts = state.players.map(function(p,pi){ return olympicPoints(pi).total;});
 var medalTotal = pts.reduce(function(a,b){return a+b;},0);
 var avg = medalTotal/n;
-var bal = pts.map(function(pt){ return roundMoney((pt-avg)*state.yen);});
+/* FIX14_20261205（Dai指示）: 精算は全員と個別に差額精算する方式。平均との差に
+   人数を掛ける（＝ (人数×自分の点数 − 合計点) × 1点の金額 と等価）。 */
+var bal = pts.map(function(pt){ return roundMoney((pt-avg)*state.yen*n);});
 // fix rounding residual: distribute it one unit at a time to the balance that
 // most reduces it, so a small raw amount can never balloon into a huge payment
 var sum = bal.reduce(function(a,b){return a+b;},0);
@@ -1459,7 +1467,7 @@ html+='<div class="card"><b>ニアピンの山（キャリーオーバー）</b>
 if(!state.carryover){
 html+='<p class="hint" style="margin:6px 0 0">キャリーオーバーは「なし」です。ニアピン・消しはホールごとにその場で付きます。</p>';
 } else if(cp.pool>0){
-html+='<p style="margin:6px 0 0">現在 <b>'+fmtPts(cp.pool)+'点</b> が積み上がっています（未取得のニアピンの点数と、パー3で付けた消しの積み上げ分を含みます）。次のパー3ホールでニアピン獲得者がまとめて受け取ります。最後のパー3まで獲得者がいなければ流れます。</p>';
+html+='<p style="margin:6px 0 0">現在 <b>'+fmtPts(cp.pool)+'点</b> が積み上がっています（未取得のニアピンの点数と、全ホールで付けた消しの積み上げ分を含みます）。次のパー3ホールでニアピン獲得者がまとめて受け取ります。最後のパー3まで獲得者がいなければ流れます。</p>';
 } else {
 html+='<p class="hint" style="margin:6px 0 0">現在、積み上がっている山はありません。'+(cp.lastWinHole>=0? "直近では "+(cp.lastWinHole+1)+"番ホールで山が受け取られました。":"")+'</p>';
 }
@@ -1825,8 +1833,10 @@ sel.value=String(state.roundUnit);
 /* FIX12_20261205: ポイント内訳（検算用ビュー）。計算ロジックには手を入れず、
    holeBreakdown と poolAlloc の結果をホールごとに並べて表示するだけ。
    各選手の内訳の行小計の合計は olympicPoints(pi).total と一致する。
-   9番・18番は「元の点数×2=2倍後の点数」を両方見せる。パー3の消しは
-   キャリーオーバー時その場では付かず山（プール）に入るため、その旨も行内に注記する。 */
+   9番・18番は「元の点数×2=2倍後の点数」を両方見せる。消しは
+   キャリーオーバー時その場では付かず山（プール）に入るため、その旨も行内に注記する。
+   FIX13_20261205: 消しはホールを問わず全て山に入る（Dai指示）ため、注記は
+   パー3以外でも出し、山の動きにもパー3以外からの消し加算を含める。 */
 function bdMedalName(key){ for(var i=0;i<MEDALS.length;i++) if(MEDALS[i].key===key) return MEDALS[i].name; return key; }
 function bdExpr(label, base, f){
 if(f===2) return label+" "+fmtPts(base)+"×2="+fmtPts(base*2)+"点";
@@ -1839,20 +1849,27 @@ syncDiamondPts();
 var pa=poolAlloc();
 var baseNP=state.medalPts.nearpin||0, keshiPts=state.medalPts.keshi||0;
 var html='<b>ポイント内訳</b>（ホールごとの内訳です。各選手の合計は上の「ポイント集計」と一致します）';
-/* 山（プール）の動き: poolAlloc と同じ加算順でパー3ホールをたどる（表示専用） */
+/* 山（プール）の動き: poolAlloc と同じ加算順で全ホールをたどる（表示専用）。
+   FIX13: 消しはパー3以外でも山に入るため、その加算も行として含める。 */
 if(state.carryover){
 var pool=0, plines=[];
 for(var h=0;h<18;h++){
-if(state.pars[h]!==3) continue;
 var f=holeFactor(h);
+var isP3 = state.pars[h]===3;
 var khNames=[], khSum=0;
 state.players.forEach(function(p,k){ var c=state.scores[k][h]; if(c.kh && c.s!=null){ khNames.push(esc(p.name)); khSum+=keshiPts*f; } });
-var add=baseNP*f+khSum; pool+=add;
-var line='<div class="bd-pool-row"><span>'+(h+1)+'番（パー3）</span><span>山へ +'+fmtPts(add)+'点（ニアピン '+fmtPts(baseNP*f)+'点'+(khSum>0?' ＋ 消し '+fmtPts(khSum)+'点（'+khNames.join("・")+'）':'')+'）';
+if(!isP3 && khSum<=0) continue;
+var add=(isP3? baseNP*f : 0)+khSum; pool+=add;
+var line;
+if(isP3){
+line='<div class="bd-pool-row"><span>'+(h+1)+'番（パー3）</span><span>山へ +'+fmtPts(add)+'点（ニアピン '+fmtPts(baseNP*f)+'点'+(khSum>0?' ＋ 消し '+fmtPts(khSum)+'点（'+khNames.join("・")+'）':'')+'）';
 var wins=[];
 state.players.forEach(function(p,k){ if(pa.npPerHole[k][h]>0) wins.push(esc(p.name)+" "+fmtPts(pa.npPerHole[k][h])+"点"); });
 if(wins.length){ line+='<br>→ '+wins.join("、")+' が山を受け取りました'; pool=0; }
 line+='</span></div>';
+} else {
+line='<div class="bd-pool-row"><span>'+(h+1)+'番</span><span>消し +'+fmtPts(khSum)+'点（'+khNames.join("・")+'）→山</span></div>';
+}
 plines.push(line);
 }
 if(plines.length){
@@ -1885,7 +1902,7 @@ else items.push(bdExpr("ニアピン", baseNP, f));
 if(kh>0) items.push(bdExpr("消し", keshiPts, f));
 var sub=bd.medal+bd.auto+bd.sao+bd.sand+np+kh;
 var note="";
-if(state.carryover && state.pars[h]===3 && sc.kh) note="消し "+fmtPts(keshiPts*f)+"点は山へ（未配分）";
+if(state.carryover && sc.kh) note="消し "+fmtPts(keshiPts*f)+"点は山へ（キャリーオーバー）";
 if(!items.length && !note) continue;
 rows.push('<div class="bd-row"><span class="bd-hole">'+(h+1)+'番<span class="bd-par">パー'+state.pars[h]+(f===2?' <span class="bd-x2">×2</span>':'')+'</span></span><span class="bd-items">'+items.join("、")+(note? (items.length? ' <span class="bd-note">（'+note+'）</span>' : '<span class="bd-note">'+note+'</span>') : '')+'</span><span class="bd-sub">'+fmtPts(sub)+'点</span></div>');
 }
@@ -1983,6 +2000,7 @@ oc+='<p class="hint">まだポイントが付いていません。「スコア�
 oc+='<p class="hint">ポイントは付いていますが、全員の差し引きがゼロ（または均等）のため、精算はありません。</p>';
 } else {
 oc+='<b style="display:block;margin-top:12px">精算（誰が誰にいくら）</b>';
+oc+='<p class="hint" style="margin:4px 0 6px">精算方式：全員との差額精算（自分の点数と平均との差 × 人数 × 1点の金額）</p>'; /* FIX14 */
 st.flows.forEach(function(f){
 oc+='<div class="settle-item"><span>'+esc(state.players[f.from].name)+'</span><span class="arrow">→</span><span>'+esc(state.players[f.to].name)+'</span><span class="amt">'+fmtYen(f.amt)+'</span></div>';
 });
@@ -2186,6 +2204,16 @@ function issueAdminKey(){
    設定化した。選択肢は 36/40/48/上限なし（state.dpCap、0=上限なし）、既定は36。
    同期設定（SETTINGS_KEYS）に含め、dpHandicap／dpHandicapProv の両方に適用する。
    dpCap を持たない旧データは無害化で36になるため、既存ルームの計算は変わらない。 */
+/* FIX13_20261205（Dai指示 2026-12-05）: 消しのキャリーオーバーを全ホールに統一。
+   従来はパー3の消しだけが山（プール）に入り、パー3以外の消しはその選手へ直接
+   付いていたが、キャリーオーバーONでは消しはホールを問わず全て山に入り、
+   パー3でニアピン獲得者が出たときにまとめて配分される（残れば流れる）。
+   poolAlloc／frontNinePoints／currentPool と内訳表示・ルール説明を揃えた。
+   キャリーオーバーOFF時とニアピンの扱いは変更なし。 */
+/* FIX14_20261205（Dai指示 2026-12-05）: 精算方式を「全員との差額精算」に変更。
+   従来は（自分の点数 − 平均）× 1点の金額だったが、（自分の点数 − 平均）× 人数
+   × 1点の金額とする（5人なら5倍）。丸めと残差調整（最もマイナスの人で調整）は
+   従来どおり。⑤の精算欄に方式の注記を追加し、ルール説明文も揃えた。 */
 var DEFAULT_MEDAL_PTS = {diamond:8, platinum:5, gold:4, silver:3, bronze:2, iron:1, sand:3, birdie:3, eagle:10, nearpin:3, keshi:1, sao:3};
 var MEDAL_KEY_LIST = MEDALS.map(function(m){ return m.key; });
 

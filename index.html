@@ -329,6 +329,9 @@ body{background:#fff}
 .mypick-box{background:var(--surface);border-radius:var(--radius);padding:20px 18px;max-width:430px;width:100%;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow);max-height:88vh;overflow-y:auto}
 .mypick-title{font-weight:900;font-size:20px}
 .mypick-btn{width:100%;padding:15px;font-size:17px}
+/* FIX15_20261205（Dai）: 参加者（管理者でない端末）のセットアップ画面は「入室カード」だけに簡素化する */
+body.participant-mode #view-setup > *:not(#joinCard){display:none !important}
+#joinCard .mypick-btn{margin:6px 0}
 .me-badge{background:var(--green);color:#fff;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800}
 .room-code-box{font-size:16px;background:var(--surface2);border:1.5px dashed var(--green);border-radius:10px;padding:10px 12px;text-align:center}
 .room-code-box b{font-size:21px;letter-spacing:.06em}
@@ -358,6 +361,21 @@ body{background:#fff}
 
 <!-- ============ SETUP ============ -->
 <section class="view on" id="view-setup">
+<!-- FIX15_20261205（Dai）: 参加者専用の簡易入室カード。参加リンクから入った管理者でない端末では、このカードだけが表示される -->
+<div class="card" id="joinCard" style="display:none">
+<div id="joinInfo" style="font-weight:800;font-size:18px;line-height:1.4"></div>
+<p class="hint" id="joinSub" style="margin:4px 0 12px"></p>
+<div id="joinPick">
+<label class="fl" style="margin-top:0">あなたは誰ですか？（自分の名前をタップしてください）</label>
+<div id="joinNames"></div>
+</div>
+<div id="joinDone" style="display:none">
+<p id="joinDoneText" style="font-weight:700;margin:0 0 10px"></p>
+<div class="btn-row" style="margin-top:0"><button class="btn primary" id="btnJoinGo" type="button" style="flex:1">スコア入力をはじめる →</button></div>
+<div class="btn-row"><button class="btn small" id="btnJoinChange" type="button">名前を選び直す</button></div>
+</div>
+<p class="hint" style="margin-bottom:0">同期状態：<span class="sync-status-text">—</span></p>
+</div>
 <div class="card" id="howtoCard" style="margin-bottom:14px">
 <b>使い方（3ステップ）</b>
 <p style="margin:6px 0 2px">① 管理者（作る人）がプレイヤー名・コース・日付を用意してルームを作り、参加リンクを全員に送る</p>
@@ -3096,6 +3114,41 @@ function renderRoomUI(){
   rebuildMySelects();
   renderAdminUI(); /* FIX11_20261204 */
   if(typeof refreshLockNotes === "function") refreshLockNotes();
+  refreshJoinUI(); /* FIX15_20261205 */
+}
+/* FIX15_20261205（Dai）: 参加リンクから入った管理者でない端末では、最初の画面を
+   「コンペ名の確認＋自分の名前を選ぶ＋スコア入力へ」だけの簡易カードにする。
+   管理者と単独モードでは従来どおり詳細セットアップを表示する。 */
+function participantMode(){
+  return !!roomId && typeof isRoomAdmin === "function" && !isRoomAdmin();
+}
+function refreshJoinUI(){
+  var card = $("joinCard"); if(!card) return;
+  var pm = participantMode();
+  document.body.classList.toggle("participant-mode", pm);
+  if(!pm){ card.style.display = "none"; return; }
+  card.style.display = "";
+  var t = state.title || (typeof composeTitle === "function" ? composeTitle() : "");
+  $("joinInfo").textContent = t || "ゴルフコンペ";
+  var d = state.date ? state.date.replace(/-/g, "/") : "";
+  var parts = [];
+  if(d) parts.push(d);
+  if(state.course) parts.push(state.course);
+  $("joinSub").textContent = parts.join("　");
+  var wrap = $("joinNames"); if(!wrap) return;
+  wrap.innerHTML = "";
+  state.players.forEach(function(pl, i){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn primary mypick-btn";
+    b.textContent = "私は " + (pl.name || ("プレイヤー" + (i + 1))) + " です";
+    b.addEventListener("click", function(){ setMyPi(i); showView("input"); });
+    wrap.appendChild(b);
+  });
+  var picked = (myPi != null && myPi < state.players.length);
+  $("joinPick").style.display = picked ? "none" : "";
+  $("joinDone").style.display = picked ? "" : "none";
+  if(picked) $("joinDoneText").textContent = "「" + (state.players[myPi].name || ("プレイヤー" + (myPi + 1))) + "」として参加しています";
 }
 function rebuildMySelects(){
   ["myPiSelect", "myPiSelect2"].forEach(function(id){
@@ -3113,6 +3166,7 @@ function setMyPi(v){
   focusMine = (myPi != null); // 自分を選んだら、入力の既定は「自分のスコアだけ」にする
   saveMyPiLocal();
   rebuildMySelects();
+  refreshJoinUI(); /* FIX15_20261205 */
   if(currentView === "input") renderInput();
   if(myPi != null) toast("あなたは「" + (state.players[myPi].name || ("プレイヤー" + (myPi + 1))) + "」です");
 }
@@ -3460,6 +3514,9 @@ $("btnIssueAdminKey").addEventListener("click", issueAdminKey);
 $("btnLeaveRoom").addEventListener("click", leaveRoom);
 $("btnSyncNow").addEventListener("click", function(){ pollRoom(); pushRoom(); toast("最新の状態を確認しています"); });
 $("btnCopyCode").addEventListener("click", function(){ copyTextGeneric(roomId, "ルームコードをコピーしました"); });
+/* FIX15_20261205: 簡易入室カードのボタン */
+$("btnJoinGo").addEventListener("click", function(){ showView("input"); });
+$("btnJoinChange").addEventListener("click", function(){ setMyPi(""); });
 $("myPiSelect").addEventListener("change", function(){ setMyPi(this.value); });
 $("myPiSelect2").addEventListener("change", function(){ setMyPi(this.value); });
 $("btnFocusMine").addEventListener("click", function(){

@@ -1600,6 +1600,11 @@ var ceremonyDemoBackup = null;
 function isCeremonyDemo(){ return ceremonyDemo; }
 function startDemoCeremony(){
 if(ceremonyDemo) return;
+/* FIX16_20261205（Dai 23:41 判断「テスト前に直す」）: 参加者端末ではデモを開始しない。
+   デモ中はその端末の同期送受信が止まるため、テスト中の誤入はデータ消失ゼロの
+   測定を汚染する。renderCeremony 側のボタン非表示と合わせた二重ガード。
+   管理者・単独モード（キー未発行ルーム含む）では従来どおりデモを使える。 */
+if(typeof participantMode === "function" && participantMode()) return;
 ceremonyDemoBackup = JSON.parse(JSON.stringify({
 players: state.players, pars: state.pars, scores: state.scores,
 method: state.method, dpHidden: state.dpHidden, medalPts: state.medalPts,
@@ -1763,12 +1768,15 @@ var ids=["rankCard","dpCard","olymCard","breakCard","resultSettingsCard","shareC
 if(!ceremonyActive()){
 card.style.display="";
 /* FIX11_20261204: 参加者端末では開始ボタンを出さず、管理者が進行する旨の案内だけを出す */
+/* FIX16_20261205（Dai 仕様指示「参加者側は『表彰式が始まります』だけで良い」）:
+   デモを見るボタンも操作できる端末（管理者・単独）にだけ出す。参加者端末では
+   ボタンを一切出さず、開始後は「表彰式が始まります」の表示だけになる。 */
 card.innerHTML='<label class="fl" style="margin-top:0">表彰式モード</label>'
 +(ceremonyControllable()
 ? '<p class="hint" style="margin:0 0 8px">結果を1つずつ段階発表できます。発表の進行は全員の画面に同期され、進んだ分だけが表示されます。</p>'
 +'<div class="btn-row" style="margin-top:0"><button class="btn primary" id="btnCeremonyStart" type="button" style="flex:1">表彰式をはじめる</button></div>'
-: '<p class="hint" style="margin:0 0 8px">表彰式の進行は管理者が行います。開始されると、発表がこの画面に表示されます（進んだ分だけが見えます）。</p>')
-+'<div class="btn-row"><button class="btn" id="btnCeremonyDemo2" type="button" style="flex:1">表彰式デモを見る（見本データ）</button></div>';
++'<div class="btn-row"><button class="btn" id="btnCeremonyDemo2" type="button" style="flex:1">表彰式デモを見る（見本データ）</button></div>'
+: '<p class="hint" style="margin:0 0 8px">表彰式の進行は管理者が行います。開始されると、発表がこの画面に表示されます（進んだ分だけが見えます）。</p>');
 var b=$("btnCeremonyStart"); if(b) b.addEventListener("click", startCeremony);
 var b2=$("btnCeremonyDemo2"); if(b2) b2.addEventListener("click", startDemoCeremony);
 ids.forEach(function(id){ var el=$(id); if(el) el.style.display=""; });

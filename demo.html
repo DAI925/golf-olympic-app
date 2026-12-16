@@ -75,6 +75,24 @@ nav.tabs button.gated{opacity:.42}
 .ceremony-medal-sm{width:22px;height:22px;vertical-align:-6px;margin-right:4px}
 .ceremony-new{animation:ceremonyIn .8s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes ceremonyIn{0%{opacity:0;transform:scale(.5)}100%{opacity:1;transform:scale(1)}}
+/* AB_20261217（ChatGPT表彰式演出案B）: 発表は順位→メダル→名前→数値の順に
+   約0.8秒で現れる（段階内の子要素を時間差で表示）。紙吹雪は文字より
+   後ろの層（.confetti-layer, z-index 0）に描き、段階本体は z-index 1。 */
+#ceremonyCard{position:relative}
+.ceremony-stage,.ceremony-wait,#ceremonyCard .btn-row{position:relative;z-index:1}
+.ceremony-new>*{animation:ceremonyPart .45s ease both}
+.ceremony-new>*:nth-child(2){animation-delay:.15s}
+.ceremony-new>*:nth-child(3){animation-delay:.3s}
+.ceremony-new>*:nth-child(4){animation-delay:.45s}
+.ceremony-new>*:nth-child(5){animation-delay:.55s}
+.ceremony-new>*:nth-child(6){animation-delay:.65s}
+.ceremony-new>*:nth-child(7){animation-delay:.75s}
+.ceremony-new>*:nth-child(8){animation-delay:.85s}
+@keyframes ceremonyPart{0%{opacity:0;transform:translateY(10px) scale(.92)}100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){
+.ceremony-new,.ceremony-new>*{animation:none!important}
+.confetti-piece{display:none!important}
+}
 .ceremony-gold{background:linear-gradient(135deg,#fff7d6,#ffe98a);border-color:#d9a83c}
 .ceremony-silver{background:linear-gradient(135deg,#ffffff,#e3e8ec);border-color:#aebac2}
 .ceremony-bronze{background:linear-gradient(135deg,#fdeedd,#f3c79b);border-color:#cd7f32}
@@ -117,8 +135,10 @@ body.ceremony-full .ceremony-table th{font-size:clamp(12px,3.8vw,21px)}
 body.ceremony-full .ceremony-table th,body.ceremony-full .ceremony-table td{padding:10px 7px}
 body.ceremony-full #ceremonyCard .btn-row{flex:none}
 body.ceremony-full #ceremonyCard .btn{font-size:19px;padding:15px 10px}
-.confetti-piece{position:fixed;top:-4vh;width:9px;height:15px;z-index:999;pointer-events:none;border-radius:2px;animation-name:confettiFall;animation-timing-function:linear;animation-fill-mode:forwards}
-@keyframes confettiFall{to{transform:translateY(112vh) rotate(680deg)}}
+.confetti-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.confetti-layer.on-body{position:fixed;z-index:200}
+.confetti-piece{position:absolute;top:-4vh;width:9px;height:15px;pointer-events:none;border-radius:2px;animation-name:confettiFall;animation-timing-function:linear;animation-fill-mode:forwards}
+@keyframes confettiFall{to{transform:translate(var(--dx,0px),112vh) rotate(680deg)}}
 @media (prefers-color-scheme: dark){nav.tabs button.on{color:#7cc793}}
 
 section.view{display:none;padding-top:16px}
@@ -365,6 +385,9 @@ body:not(.mode-comp) .comp-only{display:none !important}
 .prov-money.minus{color:var(--red);font-weight:900}
 .ceremony-award{font-size:clamp(20px,5.5vw,34px);font-weight:900;line-height:1.5;margin:6px 0}
 .ceremony-award small{display:block;font-size:.55em;color:var(--ink2);font-weight:800}
+.award-vals{display:block;font-weight:800}
+.ceremony-award .award-vals{font-size:.6em;color:var(--ink2);margin-top:2px;line-height:1.45}
+.award-row .award-vals{font-size:12.5px;color:var(--ink2);font-weight:700;line-height:1.5}
 body.big-ui{font-size:17px}
 body.big-ui .stepper button{width:64px;height:64px;min-height:64px;font-size:28px}
 body.big-ui .stepper .val{font-size:38px}
@@ -1770,17 +1793,27 @@ toast("デモを終了しました");
 
 function launchConfetti(){
 try{
+/* AB_20261217（ChatGPT表彰式演出案B）: 動きを減らす設定では出さない。
+   紙吹雪は表彰式カード内の専用層（文字より後ろ）に、左右の端から
+   時間差で舞わせる。連続点滅はしない（1回舞って終わる）。 */
+if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+var card=$("ceremonyCard");
+var layer=document.createElement("div");
+layer.className="confetti-layer"+(card? "" : " on-body");
+if(card){ card.insertBefore(layer, card.firstChild); } else { document.body.appendChild(layer); }
 var colors=["#f6c945","#ffd700","#c0c0c0","#cd7f32","#e74c3c","#3498db","#2ecc71","#ff8fab"];
 for(var i=0;i<70;i++){
 var d=document.createElement("div");
 d.className="confetti-piece";
-d.style.left=(Math.random()*100)+"vw";
+var fromLeft=(i%2===0);
+d.style.cssText="--dx:"+(fromLeft? 8+Math.random()*20 : -(8+Math.random()*20))+"vw";
+d.style.left=(fromLeft? Math.random()*14 : 86+Math.random()*14)+"%";
 d.style.background=colors[i%colors.length];
 d.style.animationDuration=(2.4+Math.random()*1.8)+"s";
 d.style.animationDelay=(Math.random()*0.6)+"s";
-document.body.appendChild(d);
-(function(el){ setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); }, 5600); })(d);
+layer.appendChild(d);
 }
+setTimeout(function(){ if(layer.parentNode) layer.parentNode.removeChild(layer); }, 6000);
 }catch(e){}
 }
 /* FIX7_20261204（追加指示・Dai 15:19）: 表彰式の上位3つは順位番号ではなく
@@ -1824,9 +1857,9 @@ var medalCls = st.rank===1? " ceremony-gold": st.rank===2? " ceremony-silver": s
 /* FIX7（追加指示）: 上位3つは「優勝／準優勝／第3位」＋メダルのイラストで表記する。
    FIX9_20261204（Dai 15:37）: 発表でも、その人のグロス・HC・ネットの内訳を
    名前の下に出す（出すのはその人の分だけ。他の人の結果は出さない）。
-   グロス方式ではHC・ネットは出さない。 */
-var det9 = "グロス "+r.gross;
-if(state.method!=="gross") det9 += "　HC "+fmtPts(r.hd)+"　ネット "+fmtPts(r.net);
+   AB_20261217（ChatGPT表彰式演出案A）: ラベルは「Gross／HC／Net」の順で統一し、
+   グロス方式でも既存計算の値（HC 0・Net=Gross）をそのまま写す。 */
+var det9 = "Gross "+r.gross+"　HC "+fmtPts(r.hd)+"　Net "+fmtPts(r.net);
 return '<div class="'+cls+medalCls+'"><div class="ceremony-label">'+rankLabel(st.rank)+'</div>'
 +medalSvg(st.rank)
 +'<div class="ceremony-big">'+esc(r.name)+'</div>'
@@ -1835,9 +1868,9 @@ return '<div class="'+cls+medalCls+'"><div class="ceremony-label">'+rankLabel(st
 if(st.type==="rankAll"){
 var rows=rankings().filter(function(x){ return x.complete; }).sort(function(a,b){ return a.rank-b.rank; });
 /* FIX8_20261204（Dai 15:30）: 全体一覧の画面も見出しは付けず、表だけを出す。 */
-var rh='<div class="'+cls+'"><table class="ceremony-table"><tr><th>順位</th><th style="text-align:left">名前</th><th>グロス</th>'+(state.method==="gross"? "" : "<th>ハンデ</th>")+'<th>ネット</th></tr>';
+var rh='<div class="'+cls+'"><table class="ceremony-table"><tr><th>順位</th><th style="text-align:left">名前</th><th>Gross</th><th>HC</th><th>Net</th></tr>';
 rows.forEach(function(x){
-rh+='<tr'+(x.rank===1? ' class="ceremony-top"':"")+'><td>'+medalSvg(x.rank,"ceremony-medal-sm")+rankLabel(x.rank)+'</td><td style="text-align:left">'+esc(x.name)+'</td><td>'+x.gross+'</td>'+(state.method==="gross"? "" : '<td>'+x.hd+'</td>')+'<td><b>'+x.net+'</b></td></tr>';
+rh+='<tr'+(x.rank===1? ' class="ceremony-top"':"")+'><td>'+medalSvg(x.rank,"ceremony-medal-sm")+rankLabel(x.rank)+'</td><td style="text-align:left">'+esc(x.name)+'</td><td>'+x.gross+'</td><td>'+fmtPts(x.hd)+'</td><td><b>'+fmtPts(x.net)+'</b></td></tr>';
 });
 return rh+'</table></div>';
 }
@@ -1865,7 +1898,11 @@ oh+='<tr'+(i===0? ' class="ceremony-top"':"")+'><td>'+medalSvg(i+1,"ceremony-med
 return oh+'</table></div>';
 }
 if(st.type==="awards"){
-return '<div class="'+cls+'">'+compAwards().map(function(a){ return '<div class="ceremony-award"><small>'+esc(a.label)+'</small>'+esc(a.text)+'</div>'; }).join("")+'</div>';
+return '<div class="'+cls+'">'+compAwards().map(function(a){
+var h='<div class="ceremony-award"><small>'+esc(a.label)+'</small>'+esc(a.text);
+if(a.people) h+='<span class="award-vals">'+a.people.map(function(p){ return esc(p.name)+'　Gross '+p.gross+'　HC '+fmtPts(p.hd)+'　Net '+fmtPts(p.net); }).join('<br>')+'</span>';
+return h+'</div>';
+}).join("")+'</div>';
 }
 if(st.type==="settle"){
 /* FIX7_20261204（追加指示）: 送金1件だけを大きく表示する（金額は特に大きく）。
@@ -1932,7 +1969,8 @@ var nb=$("btnCeremonyNext"); if(nb) nb.addEventListener("click", nextCeremony);
 var eb=$("btnCeremonyEnd"); if(eb) eb.addEventListener("click", endCeremony);
 if(isNew && step>0){
 var last=stages[step-1];
-if(last && ((last.type==="rank"&&last.rank===1)||(last.type==="olympic"&&last.orank===1))) launchConfetti();
+/* AB_20261217: 紙吹雪は優勝の段階（順位1位・オリンピック1位・優勝を含む賞の段階）だけ */
+if(last && ((last.type==="rank"&&last.rank===1)||(last.type==="olympic"&&last.orank===1)||last.type==="awards")) launchConfetti();
 }
 ceremonySeenStep=state.ceremonyStep;
 }
@@ -1951,7 +1989,7 @@ var list=state.dpHidden.map(function(h){return h+1;}).join("・");
 var html='<label class="fl" style="margin-top:0">ダブルペリア隠しホール（開示）</label>'
 +'<p style="margin:0 0 8px">隠しホール（'+k+'ホール）：<b>'+list+'</b></p>'
 +'<p class="hint" style="margin:0 0 8px">隠しホールはランダムに決まります。全員の入力が終わるまでは、どの画面にも表示されません。ハンデは「（隠しホールの合計 × '+mult+' − パー合計 '+parTotal()+'）× 0.8」（'+dpCapText()+'・マイナスは0）で計算しています。</p>';
-html+='<table class="rank"><tr><th style="text-align:left">プレイヤー</th><th>隠しH合計</th><th>ハンデ</th><th>ネット</th></tr>';
+html+='<table class="rank"><tr><th style="text-align:left">プレイヤー</th><th>隠しH合計</th><th>HC</th><th>Net</th></tr>';
 state.players.forEach(function(p,pi){
 var sum=0; state.dpHidden.forEach(function(h){ var s=state.scores[pi][h].s; if(s!=null) sum+=s; });
 var n=netOf(pi);
@@ -2098,10 +2136,10 @@ function renderResultSoft(){
 // ranking
 var ranks=rankings();
 var methodName = state.method==="hdcp"?"持ちハンデ":state.method==="dp"?"ダブルペリア":"グロス";
-var html='<table class="rank"><tr><th>順位</th><th>プレイヤー</th><th>グロス</th><th>HDCP</th><th>ネット</th><th>パット</th></tr>';
+var html='<table class="rank"><tr><th>順位</th><th>プレイヤー</th><th>Gross</th><th>HC</th><th>Net</th><th>パット</th></tr>';
 ranks.forEach(function(r){
 html+='<tr class="'+(r.complete&&r.rank===1?"top":"")+'"><td>'+(r.complete? ((r.rank===1?'<span class="crown">👑</span> ':"")+r.rank+'位') : "入力中")+'</td><td>'+esc(r.name)+(r.complete?"":' <span style="font-size:12px;color:var(--ink2)">（'+r.entered+'/18H）</span>')+'</td><td>'
-+(r.entered? r.gross: "–")+'</td><td>'+(state.method==="gross"?"—":r.hd)+'</td><td><b>'+(r.complete? r.net: "–")+'</b></td><td>'+r.putts+'</td></tr>';
++(r.entered? r.gross: "—")+'</td><td>'+r.hd+'</td><td><b>'+(r.complete? r.net: "—")+'</b></td><td>'+r.putts+'</td></tr>';
 });
 var incompleteNames = ranks.filter(function(r){return !r.complete;}).map(function(r){return esc(r.name)+"（"+r.entered+"/18H）";});
 html+="</table><p class='hint' style='margin-bottom:0'>方式："+methodName+"方式"
@@ -2190,9 +2228,12 @@ lines.push("");
 var pmS=state.playMode;
 if(pmS!=="olympic"){
 lines.push("【順位】（"+(state.method==="hdcp"?"持ちハンデ":state.method==="dp"?"ダブルペリア":"グロス")+"）");
-ranks.forEach(function(r){ lines.push((r.complete? r.rank+"位 " : "入力中（"+r.entered+"/18H） ")+r.name+"　ネット "+(r.complete?r.net:"–")+"（グロス "+(r.entered?r.gross:"–")+"／パット "+r.putts+"）");});
+ranks.forEach(function(r){ lines.push((r.complete? r.rank+"位 " : "入力中（"+r.entered+"/18H） ")+r.name+"　Gross "+(r.entered?r.gross:"—")+"　HC "+((r.complete||state.method==="gross")? fmtPts(r.hd) : "—")+"　Net "+(r.complete? fmtPts(r.net) : "—")+"（パット "+r.putts+"）");});
 var aw=compAwards();
-if(aw.length){ lines.push(""); lines.push("【賞】"); aw.forEach(function(a){ lines.push(a.label+"："+a.text); }); }
+if(aw.length){ lines.push(""); lines.push("【賞】"); aw.forEach(function(a){
+if(a.people) lines.push(a.label+"："+a.people.map(function(p){ return p.name+"（Gross "+p.gross+"　HC "+fmtPts(p.hd)+"　Net "+fmtPts(p.net)+"）"; }).join("・")+(a.label==="ブービー賞"&&a.people.length? "（"+a.people[0].rank+"位）":""));
+else lines.push(a.label+"："+a.text);
+}); }
 lines.push("");
 }
 if(pmS==="comp"){ $("shareText").value = lines.join("\n"); return; }
@@ -2289,14 +2330,18 @@ var out=[];
 var done=rankings().filter(function(r){ return r.complete; }).sort(function(a,b){ return (a.rank-b.rank)||(a.pi-b.pi); });
 if(!done.length) return out;
 function namesAtRank(rk){ return done.filter(function(r){ return r.rank===rk; }).map(function(r){ return r.name; }); }
+/* AB_20261217（ChatGPT表彰式演出案A）: 賞は受賞者一人ずつの値（Gross／HC／Net）を
+   併せて持つ。同順位でも一人ずつ並べる。値は rankings() の確定値のみ（未完了者は含まない）。 */
+function awardPerson(r){ return {name:r.name, gross:r.gross, hd:r.hd, net:r.net, rank:r.rank}; }
+function peopleAtRank(rk){ return done.filter(function(r){ return r.rank===rk; }).map(awardPerson); }
 var labels=[[1,"優勝"],[2,"準優勝"],[3,"3位"]];
-labels.forEach(function(l){ var nm=namesAtRank(l[0]); if(nm.length) out.push({label:l[1], text:nm.join("・")}); });
+labels.forEach(function(l){ var nm=namesAtRank(l[0]); if(nm.length) out.push({label:l[1], text:nm.join("・"), people:peopleAtRank(l[0])}); });
 if(done.length>=5){
 var booby=done[done.length-2];
-if(booby.rank>3) out.push({label:"ブービー賞", text:namesAtRank(booby.rank).join("・")+"（"+booby.rank+"位）"});
+if(booby.rank>3) out.push({label:"ブービー賞", text:namesAtRank(booby.rank).join("・")+"（"+booby.rank+"位）", people:peopleAtRank(booby.rank)});
 }
 var best=Math.min.apply(null, done.map(function(r){ return r.gross; }));
-out.push({label:"ベストグロス", text:done.filter(function(r){ return r.gross===best; }).map(function(r){ return r.name; }).join("・")+"（"+best+"）"});
+out.push({label:"ベストグロス", text:done.filter(function(r){ return r.gross===best; }).map(function(r){ return r.name; }).join("・")+"（"+best+"）", people:done.filter(function(r){ return r.gross===best; }).map(awardPerson)});
 var np=[], dk=[];
 for(var h=0;h<18;h++){
 state.players.forEach(function(p,pi){
@@ -2313,15 +2358,19 @@ function renderAwardsCard(){
 var card=$("awardsCard"); if(!card) return;
 var aw=compAwards();
 if(!aw.length){ card.innerHTML='<b>賞</b><p class="hint" style="margin:4px 0 0">全員の18ホールがそろうと、賞がここに出ます。</p>'; return; }
-card.innerHTML='<b>🏆 賞</b><div style="margin-top:6px">'+aw.map(function(a){ return '<div class="award-row"><span class="lab">'+esc(a.label)+'</span><span class="who">'+esc(a.text)+'</span></div>'; }).join("")+'</div>'
+card.innerHTML='<b>🏆 賞</b><div style="margin-top:6px">'+aw.map(function(a){
+var who=esc(a.text);
+if(a.people) who+='<span class="award-vals">'+a.people.map(function(p){ return esc(p.name)+'　Gross '+p.gross+'　HC '+fmtPts(p.hd)+'　Net '+fmtPts(p.net); }).join('<br>')+'</span>';
+return '<div class="award-row"><span class="lab">'+esc(a.label)+'</span><span class="who">'+who+'</span></div>';
+}).join("")+'</div>'
 +'<p class="hint" style="margin:6px 0 0">ブービー賞は5人以上のときに出します。ニアピン・ドラコンは入力画面で付けた人です。</p>';
 }
 /* 記録用の書き出し */
 function csvCell(v){ var s=String(v==null?"":v); return /[",\n]/.test(s)? '"'+s.replace(/"/g,'""')+'"' : s; }
 function buildCsv(){
 var pm=state.playMode, rows=[], h;
-var head=["名前"]; for(h=1;h<=18;h++) head.push(h+"番"); head=head.concat(["OUT","IN","グロス","パット"]);
-if(pm!=="olympic") head=head.concat(["ハンデ","ネット","順位"]);
+var head=["名前"]; for(h=1;h<=18;h++) head.push(h+"番"); head=head.concat(["OUT","IN","Gross","パット"]);
+if(pm!=="olympic") head=head.concat(["HC","Net","順位"]);
 if(pm!=="comp") head=head.concat(["オリンピック点","精算（"+curUnit()+"）"]);
 rows.push(head);
 var parRow=["パー"]; for(h=0;h<18;h++) parRow.push(state.pars[h]); parRow=parRow.concat([parHalf(0),parHalf(9),parTotal(),""]);
@@ -2332,7 +2381,7 @@ state.players.forEach(function(p,pi){
 var t=playerTotals(pi), r=[p.name];
 for(h=0;h<18;h++) r.push(state.scores[pi][h].s==null? "" : state.scores[pi][h].s);
 r=r.concat([t.out,t.inn,t.gross,t.putts]);
-if(pm!=="olympic"){ var x=rk[pi]; r=r.concat([state.method==="gross"? "" : (x? x.hd : ""), x&&x.complete? x.net : "", x&&x.complete? x.rank : ""]); }
+if(pm!=="olympic"){ var x=rk[pi]; r=r.concat([(x? x.hd : ""), x&&x.complete? x.net : "", x&&x.complete? x.rank : ""]); }
 if(st) r=r.concat([fmtPts(st.pts[pi]), st.bal[pi]]);
 rows.push(r);
 });

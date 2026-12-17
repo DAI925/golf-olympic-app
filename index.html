@@ -3386,7 +3386,17 @@ function applyPayload(p){
     if(typeof refreshLockNotes === "function") refreshLockNotes();
   } finally { applyingRemote = false; }
 }
+// Settings and individual player rows can arrive in either order.
+// Follow the host only after all scores are available, including on re-entry.
+function followHostCeremony(){
+  if(!participantMode() || !ceremonyActive() || ceremonyDemo || !allScoresEntered()) return false;
+  hideMyPickPrompt();
+  if(currentView==="result") return false;
+  showView("result");
+  return true;
+}
 function rerenderCurrentView(){
+  if(followHostCeremony()) return;
   /* FIX6（タブ表示制御）: 同期でスコアが消えて未完了に戻ったら、④⑤表示中でも入力画面へ戻す */
   if(typeof enforceViewGate === "function" && enforceViewGate()) return;
   renderBand(); renderPlayers(); renderPars();
@@ -3590,7 +3600,8 @@ function scheduleMerge(c){
   setTimeout(()=>{
     c.rendering=false;
     if(channel!==c || !roomId || !c.ready) return;
-    if(ceremonyDemo || isEditingText() || settingsUnlocked) {
+    // A completed drop-down selection must not suspend all incoming results.
+    if(ceremonyDemo || (isEditingText() && document.activeElement.tagName!=="SELECT") || settingsUnlocked) {
       c.deferred=true;
       return;
     }
@@ -3608,7 +3619,7 @@ function scheduleMerge(c){
       }
       applyPayload(p);
       refreshJoinUI();
-      if(rosterChanged && myPi==null && (!participantMode() || currentView!=="setup")) showMyPickPrompt();
+      if(rosterChanged && myPi==null && (!participantMode() || (currentView!=="setup" && !ceremonyActive()))) showMyPickPrompt();
       if(changedSettings && p.settingsMsg) showSettingsNotice(p.settingsMsg);
     } else if(changedScores){
       applyingRemote=true;
@@ -3616,7 +3627,7 @@ function scheduleMerge(c){
         state.scores=structuredClone(p.scores);
         refreshTabGates();
         refreshLockNotes();
-        if(!enforceViewGate()){
+        if(!followHostCeremony() && !enforceViewGate()){
           if(currentView==="input") renderInput();
           if(currentView==="progress") renderProgress();
           if(currentView==="card") renderCard();

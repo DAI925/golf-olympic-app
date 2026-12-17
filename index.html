@@ -818,10 +818,45 @@ body.projecting #screenLobby [hidden]{display:none!important}
  body.projecting.ceremony-full #ceremonyCard .ceremony-stage:has(.ceremony-table){padding-top:66px}
 }
 </style>
+<style>
+#sampleTop,#sampleHint,#sampleClose,#samplePodium{display:none}
+body.participant-sample #sampleTop{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#0c4035;color:white;padding:10px max(14px,calc((100vw - 830px)/2));font-size:14px;font-weight:700}
+#sampleTop small{font-size:12px;color:#d6ebd9;font-weight:500}
+#sampleTop a{color:#f7df9c;text-decoration:none;padding:5px 0;font-size:13px}
+body.participant-sample .cal-options,body.participant-sample #inputRoomBar .sync-status-text,body.participant-sample #joinCard>p:last-child,body.participant-sample.picking #restartSample,body.participant-sample.ceremony-full #sampleTop{display:none!important}
+body.participant-sample #sampleHint{display:block;margin:0 auto 6px;color:var(--green);font-size:14px;font-weight:700}
+body.participant-sample #inputRoomBar{margin-block:6px}
+body.participant-sample #samplePodium{display:block;margin:14px auto;width:min(100%,480px)}
+body.participant-sample.ceremony-full #sampleClose{display:block;position:fixed;z-index:200;bottom:calc(18px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:#103d31;color:white;border:1px solid #c3b081;border-radius:24px;font-size:14px;padding:9px 20px;cursor:pointer;white-space:nowrap}
+body.participant-sample.ceremony-full #ceremonyCard{padding-bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+body.participant-sample.picking .wrap{max-width:540px}
+body.participant-sample.picking #joinCard{padding:0 20px 20px;overflow:hidden;border-radius:20px;margin-top:12px}
+body.participant-sample.picking #joinInfo{margin:0 -20px 10px;padding:26px 18px 84px;background:#124b40 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 490 110'%3E%3Ccircle cx='376' cy='34' r='23' fill='%23f4d68d'/%3E%3Cpath fill='%23266a59' d='M0 35Q100 1 215 46T490 28V110H0Z'/%3E%3Cpath fill='%234b8964' d='M0 42Q150 95 328 58T490 56V110H0Z'/%3E%3Cpath fill='%23215b44' d='M0 75Q205 42 490 99V110H0Z'/%3E%3Cellipse cx='317' cy='85' rx='122' ry='15' fill='%239bc783'/%3E%3Cellipse cx='319' cy='86' rx='7' ry='2' fill='%231b4837'/%3E%3Cpath stroke='white' stroke-width='2' d='M319 86V26'/%3E%3Cpath fill='%23ffcf76' d='M320 26l34 9-34 10Z'/%3E%3C/svg%3E") bottom / 100% auto no-repeat;color:#fff;font-size:23px!important}
+body.participant-sample.picking #joinSub{font-size:14px;line-height:1.7}
+body.participant-sample.picking #joinPick .fl{font-size:17px;margin:14px 0 6px!important}
+body.participant-sample.picking #joinNames button{display:flex;align-items:center;justify-content:space-between;background:var(--green-soft);font-size:17px;color:var(--green);border:1px solid var(--line);padding:14px 16px;border-radius:12px;box-shadow:none;width:100%;margin:9px 0}
+body.participant-sample.picking #joinNames button:after{content:"→"}
+body.participant-sample.picking #joinNames button:hover{background:#145440;color:white}
+#sampleIntro{font-size:13px;color:var(--ink2);margin:14px 0 0;line-height:1.7}
+@media(max-width:365px){#sampleTop small{font-size:10px}}
+body.participant-sample.picking #joinSub{white-space:pre-line;margin:15px 0!important}
+body.participant-sample #inputRoomBar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 10px!important}
+body.participant-sample #inputRoomBar>div:first-of-type{flex:1;max-width:155px}
+body.participant-sample #inputRoomBar label{display:none}
+body.participant-sample #inputRoomBar #myPiSelect2{font-size:15px;min-height:42px;padding:6px;flex-basis:auto!important}
+body.participant-sample #sampleHint{margin:0;flex:1 1 156px}
+body.participant-sample .my-totals-bar{font-size:14px;line-height:1.55;padding:8px 10px;text-wrap:balance;border-width:1px}
+body.participant-sample .animal-box{padding:7px 10px;margin-bottom:7px}
+body.participant-sample .animal-box>div{margin:3px 0}
+body.participant-sample .animal-box small{font-size:12px}
+body.participant-sample #sampleTop{padding-block:7px}
+</style>
 </head>
 <body>
 <script>
 const projectMode=new URLSearchParams(location.search).get("screen")==="1";
+const participantDemo=!projectMode && !location.hash && new URLSearchParams(location.search).get("demo")==="participant";
+if(participantDemo)document.body.classList.add("participant-sample","participant-mode","picking");
 let projectWasLive=false;
 if(projectMode)document.body.classList.add("projecting");
 if(/^#r=/i.test(location.hash)) document.body.classList.add("joining");</script>
@@ -838,6 +873,8 @@ if(/^#r=/i.test(location.hash)) document.body.classList.add("joining");</script>
 <p class="sync-status-text"></p></div></article></main>
 <div id="joinWait" role="status"><h2>ラウンドに参加</h2><div class="sync-status-text">接続中…</div><button id="retryEntry" class="btn" type="button" hidden>もう一度接続する</button></div>
 
+<div id="sampleTop"><span>参加者デモ　<small id="sampleLabel"></small></span><a id="restartSample">最初から</a></div>
+<button id="sampleClose" type="button">デモに戻る</button>
 <header class="band">
 <div class="band-in">
 <h1><span class="ball">⛳</span><span id="appTitle">ゴルフスコア＆オリンピック精算（連動版）</span></h1>
@@ -964,9 +1001,10 @@ if(/^#r=/i.test(location.hash)) document.body.classList.add("joining");</script>
 </div>
 
 <div class="card">
-<label class="fl" style="margin-top:0">表彰式モードのデモ</label>
-<p class="hint" style="margin:0 0 8px">実際のラウンドをしなくても、見本データ（5人分の完成済みスコア）で表彰式の演出をそのまま確認できます。デモは同期しません（この端末だけ・ルームには影響しません）。</p>
-<div class="btn-row" style="margin-top:0"><button class="btn" id="btnCeremonyDemo" type="button" style="flex:1">表彰式デモを見る</button></div>
+<label class="fl" style="margin-top:0">見本データで試す</label>
+<p class="hint" style="margin:0 0 8px">表彰式の進行や、参加者のスコア入力を体験できます。デモの内容はルームに同期されません。</p>
+<div class="btn-row" style="margin-top:0"><button class="btn" id="btnCeremonyDemo" type="button" style="flex:1">表彰式デモを見る</button>
+<a class="btn" id="sampleLink" href="?demo=participant" target="_blank" rel="noopener" style="flex:1;text-align:center;text-decoration:none">参加者デモを見る</a></div>
 </div>
 
 <p class="hint" id="lockNoteSetup" style="display:none;color:var(--red);font-weight:700">ラウンド開始後は設定がロックされています。変更する場合は下の「設定を変更する」ボタンから、確認のうえ変更してください（変更内容は全員に通知されます）。</p>
@@ -1049,12 +1087,12 @@ if(/^#r=/i.test(location.hash)) document.body.classList.add("joining");</script>
 <button class="btn small" type="button" data-cal="ics">iPhone・Outlook（.ics）</button></div></details>
 <div id="joinPick">
 <label class="fl" style="margin-top:0">あなたは誰ですか？（自分の名前をタップしてください）</label>
-<div id="joinNames"></div>
+<div id="joinNames"></div><p id="sampleIntro" hidden>9番と18番の入力、ハーフごとの確認を体験できます。架空のラウンドで、入力内容は保存されません。</p>
 </div>
 <p class="hint" style="margin-bottom:0">同期状態：<span class="sync-status-text">—</span></p>
 </div>
 
-<div class="card" id="inputRoomBar" style="padding:10px 12px">
+<div class="card" id="inputRoomBar" style="padding:10px 12px"><p id="sampleHint"></p>
 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
 <span class="sync-status-text" style="font-weight:700;font-size:13.5px">単独モード（ルーム未参加）</span>
 <span style="flex:1"></span>
@@ -1109,7 +1147,7 @@ if(/^#r=/i.test(location.hash)) document.body.classList.add("joining");</script>
 
 <!-- ============ RESULT ============ -->
 <section class="view" id="view-result">
-<div id="resultScreenLinks"><details class="project-links" hidden><summary>PCに映す</summary>
+<button class="btn primary" id="samplePodium" type="button">表彰式を見る（上位3名を自動発表）</button><div id="resultScreenLinks"><details class="project-links" hidden><summary>PCに映す</summary>
 <p>会場PCでアプリの「表彰式をPCに映す」を開き、ルームコード <b></b> を入力してください。下の投影用リンクからも接続できます。</p>
 <div class="btn-row"><a data-open-screen target="_blank" rel="noopener noreferrer" class="btn small">投影画面を開く</a>
 <button data-copy-screen type="button" class="btn small">リンクをコピー</button><a data-mail-screen class="btn small">メールで送る</a></div>
@@ -2054,6 +2092,7 @@ function openReview(pi,end,target=9){
       dialog.close();renderInput();toast("スコアが更新されました。もう一度確認してください");return;
     }
     state.scores[pi][end-1].review=stamp;
+    if(participantDemo && end===9)sampleBackNine(pi);
     golfSound.feedback(end===9?"前半を確認しました":"最終確認が完了しました",true);
     dialog.close();
     syncDirtySoon();pushRoom();
@@ -2085,6 +2124,7 @@ function requestReview(end){
   else toast("全員の最終確認が終わるとスコアカードが開きます");
 }
 function renderReviewStatus(){
+  if(participantDemo)sampleGuidance();
   const who=entryScope(), end=state.hole<9?9:18;
   const ready=who.length && who.every(i=>missingScore(i,end)===-1);
   const done=ready && pendingPlayer(who,end)==null;
@@ -3474,6 +3514,7 @@ if(pm!=="olympic" && pm!=="comp") pm="both";
 document.body.classList.toggle("mode-olympic", pm==="olympic");
 document.body.classList.toggle("mode-comp", pm==="comp");
 var seg=$("segPlayMode"); if(seg) seg.querySelectorAll("button").forEach(function(x){ x.classList.toggle("on", x.dataset.pm===pm); });
+$("sampleLink").href="?demo=participant&mode="+pm;
 var hint=$("playModeHint"); if(hint) hint.textContent=PLAY_MODE_HINTS[pm];
 var t=$("appTitle"); if(t) t.textContent = pm==="olympic"? "ゴルフ オリンピック精算（連動版）" : pm==="comp"? "ゴルフコンペ（連動版）" : "ゴルフスコア＆オリンピック精算（連動版）";
 var tab=$("tabResult"); if(tab) tab.textContent = pm==="olympic"? "⑤ ポイント・精算" : pm==="comp"? "⑤ 順位・賞" : "⑤ 順位・精算";
@@ -3648,6 +3689,7 @@ applyPlayModeUI();
 
 /* ================= Init ================= */
 window.addEventListener("beforeunload", function(e){
+if(participantDemo)return;
 var any=false;
 state.scores.forEach(function(row){ row.forEach(function(c){ if(c.s!=null||c.p!=null||c.m||c.np||c.kh||c.sao||c.sd||c.dk||c.animal) any=true; }); });
 if(any){ e.preventDefault(); e.returnValue=""; }
@@ -3692,7 +3734,7 @@ function genAdminKey(){
   return k;
 }
 function isRoomAdmin(){
-  if(projectMode)return false;
+  if(projectMode || participantDemo)return false;
   if(!roomId) return true;          // 単独モードでは自分の端末が管理者
   if(!state.adminKey) return false;
   return !!myAdminKey && myAdminKey === state.adminKey;
@@ -4442,7 +4484,7 @@ function renderRoomUI(){
    「コンペ名の確認＋自分の名前を選ぶ＋スコア入力へ」だけの簡易カードにする。
    管理者と単独モードでは従来どおり詳細セットアップを表示する。 */
 function participantMode(){
-  return !!roomId && typeof isRoomAdmin === "function" && !isRoomAdmin();
+  return participantDemo || !!roomId && typeof isRoomAdmin === "function" && !isRoomAdmin();
 }
 function refreshJoinUI(){
   renderScreenLinks();refreshLobby();
@@ -4470,13 +4512,17 @@ function refreshJoinUI(){
   if(state.startTime) parts.push(state.startTime);
   if(state.course) parts.push(state.course);
   $("joinSub").textContent = parts.join("　");
+  if(participantDemo){
+    $("joinPick").querySelector("label").textContent="プレーヤーを選んでください";
+    $("joinSub").textContent=state.course+"\n2027年3月21日（日） 8:30 スタート";
+  }
   var wrap = $("joinNames"); if(!wrap) return;
   wrap.innerHTML = "";
   state.players.forEach(function(pl, i){
     var b = document.createElement("button");
     b.type = "button";
     b.className = "btn primary mypick-btn";
-    b.textContent = "私は " + (pl.name || ("プレイヤー" + (i + 1))) + " です";
+    b.textContent = participantDemo?pl.name:"私は " + (pl.name || ("プレイヤー" + (i + 1))) + " です";
     b.addEventListener("click", function(){ setMyPi(i); showView("input"); });
     wrap.appendChild(b);
   });
@@ -4496,13 +4542,14 @@ function rebuildMySelects(){
 function setMyPi(v){
   pushRoom();
   myPi = (v === "" || v == null) ? null : +v;
+  if(participantDemo)prepareParticipantSample(myPi);
   focusMine = (myPi != null); // 自分を選んだら、入力の既定は「自分のスコアだけ」にする
   state.hole=resumePlayer(myPi);
   saveMyPiLocal();
   rebuildMySelects();
   refreshJoinUI(); /* FIX15_20261205 */
   if(currentView === "input") renderInput();
-  if(myPi != null) toast("あなたは「" + (state.players[myPi].name || ("プレイヤー" + (myPi + 1))) + "」です");
+  if(!participantDemo && myPi != null) toast("あなたは「" + (state.players[myPi].name || ("プレイヤー" + (myPi + 1))) + "」です");
 }
 /* 「自分」の選択は端末に保持する（同期はしない。同じルームへの再入室時に復元する） */
 var MYPI_LS_PREFIX = "golfOlympicMyPi:";
@@ -4596,6 +4643,7 @@ function disconnectRoom(){
   channel=null;
 }
 async function createRoom(){
+  if(participantDemo)return;
   if(channel) return;
   if(!rosterReady()) return;
   const btn=$("btnCreateRoom");
@@ -5132,8 +5180,94 @@ if(projectMode){
   wake();
 }
 
-/* 初期化：URLハッシュにルームコードがあれば自動参加 */
-renderRoomUI();
+// Participant practice session. The invitation flow takes precedence over every demo query.
+// Keep roomId null throughout so the demo never joins, writes or remembers a real room.
+function prepareParticipantSample(pi){
+  const rows=[
+    [4,5,3,5,4,4,4,6,4,4,4,5,4,5,3,5,4,5],
+    [5,5,4,4,5,3,4,5,5,4,4,5,5,4,4,5,5,4],
+    [4,5,3,4,4,2,4,6,4,4,3,5,4,4,3,5,4,4],
+    [5,6,3,4,5,3,5,5,4,4,3,6,4,4,3,6,4,5]
+  ];
+  state.scores=blankScores(4);
+  state.scores.forEach((row,i)=>row.forEach((c,h)=>{
+    if(i===pi && h>=8)return;
+    c.s=rows[i][h];c.p=(h+i)%4===0?1:2;
+    if(h===i+1)c.m=["gold","silver","bronze","iron"][i];
+    if(i===2 && h===5){c.m="gold";c.sd=true;c.p=1}
+    if(i===3 && h===2)c.np=true;
+    if(i===1 && h===8 && animalEnabled())c.animal=1;
+  }));
+  state.scores.forEach((row,i)=>{
+    if(i===pi)return;
+    row[8].review=scoreReceipt(i,9);
+    row[17].review=scoreReceipt(i,18);
+  });
+  sampleRows=rows;
+}
+let sampleRows, sampleTimer;
+function sampleBackNine(pi){
+  if(!participantDemo || state.scores[pi][9].s!=null || state.scores[pi].slice(9).some(c=>c.s!=null))return;
+  for(let h=9;h<17;h++){
+    const c=state.scores[pi][h];
+    c.s=sampleRows[pi][h];c.p=(h+pi)%4===0?1:2;
+  }
+}
+function sampleGuidance(){
+  if(!participantDemo || myPi==null)return;
+  const front=reviewed(myPi,9), h=state.hole;
+  const miss=missingScore(myPi,front?18:9);
+  $("sampleHint").textContent=reviewed(myPi,18)?"最終確認済み　カードと結果を確認できます。":
+    miss<0?(front?"後半と18ホール通算を確認しましょう。":"前半9ホールの打数を確認しましょう。"):
+    (h===miss?(miss+1)+"番の打数を入力してください。":(miss+1)+"番の打数が未入力です。");
+}
+function watchSampleAwards(){
+  if(!participantDemo || !allReviewed() || ceremonyActive())return;
+  const stages=ceremonyStages();
+  const kind=state.playMode==="comp"?"rank":"olympic";
+  const podium=stages.map((s,i)=>s.type===kind && (s.rank||s.orank)<=3?i+1:0).filter(Boolean);
+  clearTimeout(sampleTimer);
+  function present(){
+    if(!podium.length){closeSampleAwards();return}
+    state.ceremonyStep=podium.shift();
+    showView("result");
+    sampleTimer=setTimeout(present,10000);
+  }
+  present();
+}
+function closeSampleAwards(){
+  clearTimeout(sampleTimer);
+  state.ceremonyStep=null;
+  showView("result");
+}
+function startParticipantSample(){
+  const params=new URLSearchParams(location.search);
+  const mode=params.get("mode");
+  state.playMode=["comp","olympic"].includes(mode)?mode:"both";
+  state.title="みどりの丘カップ";
+  state.course="青葉ヒルズゴルフクラブ";
+  state.date="2027-03-21";state.startTime="08:30";
+  state.method="gross";
+  state.animalGame=state.playMode!=="comp";
+  state.pars=[4,5,3,4,4,3,4,5,4,4,3,5,4,4,3,5,4,4];
+  state.players=["山田 健","佐藤 美咲","鈴木 翔","田中 葵"].map(name=>({name,hdcp:0}));
+  prepareParticipantSample(null);
+  document.title="参加者デモ｜"+state.title;
+  $("sampleLabel").textContent=state.playMode==="both"?"コンペ ＋ オリンピック":state.playMode==="comp"?"大会コンペ":"オリンピック";
+  $("restartSample").href="?demo=participant&mode="+state.playMode;
+  $("samplePodium").onclick=watchSampleAwards;
+  $("sampleClose").onclick=closeSampleAwards;
+  renderBand();renderPlayers();renderPars();renderRoomUI();
+  setSyncStatus("参加者デモ　入力は保存されません","");
+  if(/^[1-4]$/.test(params.get("player")))setMyPi(Number(params.get("player"))-1);
+  if(params.get("scene")==="awards"){
+    if(myPi==null)setMyPi(0);
+    prepareParticipantSample(null);watchSampleAwards();
+  }
+}
+
+if(participantDemo){$("sampleIntro").hidden=false;startParticipantSample()}
+else renderRoomUI();
 const demoMode=new URLSearchParams(location.search).get("demo") || new URLSearchParams(location.hash.slice(1)).get("demo");
 if(!projectMode && ["both","comp","olympic"].includes(demoMode) && !location.hash.includes("r=")){
  state.playMode=demoMode;

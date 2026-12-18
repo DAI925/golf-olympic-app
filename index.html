@@ -1047,6 +1047,15 @@ body.tourney #hostGroup:not([hidden]),body.tourney #pcPhoto:not([hidden]){displa
  .round-grid{--spot:#173d31;--stripe:#18241e;--border:#374b41;--pt:#87dab4;--bad:#ffb19c;--blank:#81958a}
 }
 @media print{#progressBody{max-height:none;overflow:visible}.round-grid{print-color-adjust:exact}}
+</style><style>
+#parSettings{scroll-margin-top:82px}
+#courseInfo{margin:6px 0 12px;font-size:13px;line-height:1.6;color:var(--ink2)}
+#courseInfo[data-matched=yes]{background:var(--surface2);border-radius:11px;padding:9px 11px}
+#courseInfo[data-matched=yes] #courseStatus{font-weight:700;color:var(--green)}
+#courseActions{display:flex;flex-wrap:wrap;gap:4px 15px;align-items:center}
+#courseActions :is(a,button){font:inherit;font-weight:700;border:0;background:none;color:var(--green);padding:6px 0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#saveCourse[hidden],#windsorOptions[hidden],#courseActions [hidden]{display:none!important}
+#windsorOptions{margin-bottom:13px}
 </style></head>
 <body>
 <script>
@@ -1151,7 +1160,16 @@ if(/^#r=/i.test(location.hash)) document.body.classList.add("joining");</script>
 <div><label class="fl" for="inDate">プレー日</label><input type="date" id="inDate"></div>
 <div><label class="fl" for="inStart">スタート時刻</label><input type="time" id="inStart"></div>
 </div>
-<label class="fl" for="inCourse">ゴルフ場</label><input type="text" id="inCourse" maxlength="80" placeholder="例：サイアムCC オールドコース">
+<label class="fl" for="inCourse">ゴルフ場</label><input type="text" id="inCourse" list="courseChoices" autocomplete="off" maxlength="80" placeholder="例：The Vintage Club">
+<datalist id="courseChoices"></datalist>
+<div id="courseInfo">
+  <div id="courseStatus" role="status"></div>
+  <div id="courseActions">
+   <button id="useCourse" type="button" hidden>登録パーを反映</button>
+   <button id="goPars" type="button">各ホールを確認</button>
+   <a id="courseSource" href="https://vintagegolfthai.com/hole/" target="_blank" rel="noopener noreferrer" hidden>公式コースガイド ↗</a>
+  </div>
+</div>
 <label class="fl" for="inTitle">コンペ名（省略時は自動入力）</label><input type="text" id="inTitle" maxlength="80" placeholder="日付・時刻・ゴルフ場">
 <details class="setup-fold" id="prizePlan">
   <summary>ニアピン・ドラコンの対象ホール <span id="targetCount"></span></summary>
@@ -1299,10 +1317,10 @@ if(/^#r=/i.test(location.hash)) document.body.classList.add("joining");</script>
 <p class="hint" id="diamondNote" style="margin:8px 0 0;font-weight:700;color:var(--green)"></p>
 </div>
 
-<h2 class="sec"><span class="no">3</span>各ホールのパー</h2>
+<h2 class="sec" id="parSettings"><span class="no">3</span>各ホールのパー</h2>
 <div class="card">
 <p class="hint" style="margin-top:0">数字をタップすると 3→4→5 と切り替わります。コースに合わせて変更してください。</p>
-<label class="fl" style="margin-top:0">コースプリセット（ウィンザーパーク）</label>
+<details id="windsorOptions" class="setup-fold"><summary>ウィンザーパークのコース選択</summary>
 <div class="row">
 <div><label class="fl" for="presetOut">前半（OUT）</label><select id="presetOut"><option value="">選択してください</option><option value="A">Aコース（ラグーン）</option><option value="B">Bコース（パーム）</option><option value="C">Cコース（ガーデン）</option></select></div>
 <div><label class="fl" for="presetIn">後半（IN）</label><select id="presetIn"><option value="">選択してください</option><option value="A">Aコース（ラグーン）</option><option value="B">Bコース（パーム）</option><option value="C">Cコース（ガーデン）</option></select></div>
@@ -1310,13 +1328,14 @@ if(/^#r=/i.test(location.hash)) document.body.classList.add("joining");</script>
 <div class="btn-row">
 <button class="btn small" id="btnParPreset" type="button">プリセットを適用</button>
 </div>
-<p class="hint">前半・後半のコースを選んで「プリセットを適用」を押すと、18ホールのパーを一括で設定します。Dコース（レイクサイド）はホール別パーが未確認のため入っていません。</p>
+<p class="hint">前半・後半のコースを選んで「プリセットを適用」を押すと、18ホールのパーを一括で設定します。Dコース（レイクサイド）はホール別パーが未確認のため入っていません。</p></details>
 <div style="font-weight:800;font-size:13px;color:var(--ink2);margin-bottom:4px">OUT（1〜9番）</div>
 <div class="par-grid" id="parOut"></div>
 <div style="font-weight:800;font-size:13px;color:var(--ink2);margin:12px 0 4px">IN（10〜18番）</div>
 <div class="par-grid" id="parIn"></div>
 <div class="par-total" id="parTotal"></div>
 <div class="btn-row">
+<button type="button" class="btn small" id="saveCourse" hidden>この端末にパーを保存</button>
 <button class="btn small" id="btnParStd">標準（パー72）に戻す</button>
 </div>
 </div>
@@ -1588,7 +1607,7 @@ function initTargets(){
       if(!Number.isInteger(h)||h<0||h>17||!awardEnabled((state.pars[h]===3?"ニアピン":"ドラコン")+"賞"))return;
       mask^=1<<h;
     }else if(b.dataset.plan==="clear")mask=0;
-    else if(b.dataset.plan==="shortLong")mask=state.pars.reduce((v,p,h)=>p===4?v:v|(1<<h),0);
+    else if(b.dataset.plan==="shortLong")mask=shortLongMask(state.pars);
     else if(b.dataset.plan==="all")mask=allTargetHoles;
     else return;
     if(mask===state.prizeMask)return;
@@ -2814,7 +2833,7 @@ function todayStr(){ var d=new Date(); var m=("0"+(d.getMonth()+1)).slice(-2), d
 $("inDate").value = todayStr(); state.date = todayStr();
 /* FIX11_20261204: 参加者端末ではラウンド情報も変更できない（入力欄は無効化し、念のため処理側でも戻す） */
 $("inDate").addEventListener("change", function(){ if(typeof isRoomAdmin === "function" && !isRoomAdmin()){ this.value=state.date||""; toast(settingsLockToast()); return; } state.date=this.value; refreshAutoTitle(); renderBand();});
-$("inCourse").addEventListener("input", function(){ if(typeof isRoomAdmin === "function" && !isRoomAdmin()){ this.value=state.course; return; } state.course=this.value; refreshAutoTitle(); renderBand();});
+$("inCourse").addEventListener("input", function(){ if(typeof isRoomAdmin === "function" && !isRoomAdmin()){ this.value=state.course; return; } state.course=this.value; refreshAutoTitle(); describeCourse(); renderBand();});
 $("inStart").addEventListener("change", function(){ if(typeof isRoomAdmin === "function" && !isRoomAdmin()){ this.value=state.startTime||""; toast(settingsLockToast()); return; } state.startTime=this.value; refreshAutoTitle(); renderBand();});
 $("inTitle").addEventListener("input", function(){ if(typeof isRoomAdmin === "function" && !isRoomAdmin()){ this.value=state.title; return; } state.title=this.value; renderBand();});
 /* コンペ名の既定値: 日付＋スタート時刻＋コース名（例「12月5日 07:17 ウィンザーパーク」）。
@@ -2955,7 +2974,103 @@ syncDiamondPts();
 renderPlayers(); renderBand();
 });
 
+// https://vintagegolfthai.com/hole/ — official hole guide and scorecard, 1 through 18.
+const vintagePars=[4,3,4,5,4,4,5,3,4, 5,3,5,4,4,4,3,4,4];
+const catalogKey="golf.customPars.v1";
+function courseKey(name){
+  return name.normalize("NFKC").toLowerCase().replace(/[\s・.()（）_／/－-]+/gu,"");
+}
+function courseBook(){
+  try{
+    const entries=JSON.parse(localStorage.getItem(catalogKey)||"[]");
+    if(Array.isArray(entries))return entries.filter(e=>e && typeof e.name==="string" &&
+      e.name.length<=80 && Array.isArray(e.pars) && e.pars.length===18 && e.pars.every(p=>[3,4,5].includes(p)));
+  }catch{}
+  return [];
+}
+function lookupCourse(name){
+  const key=courseKey(name);
+  if(!key)return null;
+  if(/^(?:the)?vintage(?:golf)?(?:club|gc|cc)?(?:bangkok|thailand|thai)?$/.test(key) ||
+     /^(?:ザ)?(?:ヴィ|ビ)ンテージ(?:ゴルフ)?(?:クラブ|gc|cc)?(?:タイ|バンコク)?$/.test(key)){
+    return {name:"The Vintage Club",pars:vintagePars,official:true};
+  }
+  const w=key.match(/^(?:windsorpark(?:andgolfclub|&golfclub|golfclub|gc|cc)?|ウィンザーパーク|ウインザーパーク)([abc])([abc])$/);
+  if(w && typeof WINDSOR_NINES!=="undefined"){
+    const a=w[1].toUpperCase(),b=w[2].toUpperCase();
+    return {name:"ウィンザーパーク "+a+"-"+b,pars:[...WINDSOR_NINES[a].pars,...WINDSOR_NINES[b].pars]};
+  }
+  const saved=courseBook().find(c=>courseKey(c.name)===key);
+  return saved?{name:saved.name,pars:saved.pars,custom:true}:null;
+}
+function samePars(a,b){return a.length===b.length && a.every((p,i)=>p===b[i])}
+function shortLongMask(pars){return pars.reduce((v,p,h)=>p===4?v:v|(1<<h),0)}
+function replaceCoursePars(pars){
+  // A preset selecting every par 3 and 5 should follow the new layout.
+  // Explicit individual hole selections remain tied to their numbers.
+  if(state.prizeMask===shortLongMask(state.pars))state.prizeMask=shortLongMask(pars);
+  state.pars=pars.slice();
+  renderPars();
+}
+function describeCourse(){
+  if(typeof isRoomAdmin!=="function" || !isRoomAdmin())return;
+  const name=state.course.trim(),course=lookupCourse(name);
+  const match=course && samePars(state.pars,course.pars);
+  const locked=roundStarted() || settingsLocked();
+  const windsor=/^(?:windsorpark|ウ[ィイ]ンザーパーク)/.test(courseKey(name));
+  $("courseInfo").dataset.matched=match?"yes":"no";
+  $("courseStatus").textContent=match?
+    (course.custom?"端末の登録パー":course.name)+"　OUT "+parHalf(0)+" ／ IN "+parHalf(9)+"　計 "+parTotal():
+    !name?"登録済みのゴルフ場名を選ぶと18ホールのパーを反映します。":
+    course?(locked?"登録パーと異なります。入力済みの設定を維持しています。":"登録パーと異なります。現在の設定を確認してください。"):
+    windsor?"前半と後半のコースを選んでください。":
+    "未登録のゴルフ場です。各ホールのパーを確認してください。";
+  $("useCourse").hidden=locked || !course || match;
+  $("courseSource").hidden=!course?.official;
+  $("saveCourse").hidden=!name || !!(course && !course.custom) || !!match;
+  $("windsorOptions").hidden=!!name && !windsor;
+}
+function linkCourse(){
+  if(!isRoomAdmin())return;
+  const match=lookupCourse(state.course);
+  if(match && !roundStarted() && !settingsLocked() && !samePars(state.pars,match.pars)){
+    replaceCoursePars(match.pars);
+  }
+  describeCourse();
+}
+function initCourseBook(){
+  function fillList(){
+    const choices=["The Vintage Club",...courseBook().map(c=>c.name),"ウィンザーパーク"];
+    for(const a of "ABC")for(const b of "ABC")if(a!==b)choices.push("ウィンザーパーク "+a+"-"+b);
+    $("courseChoices").replaceChildren(...choices.map(name=>new Option(name,name)));
+  }
+  fillList();
+  $("inCourse").addEventListener("change",linkCourse);
+  $("useCourse").onclick=linkCourse;
+  $("goPars").onclick=()=>{
+    if(!isRoomAdmin())return;
+    if(/^(?:windsorpark|ウ[ィイ]ンザーパーク)/.test(courseKey(state.course)) && !lookupCourse(state.course))$("windsorOptions").open=true;
+    $("parSettings").scrollIntoView({block:"start"});
+  };
+  $("saveCourse").onclick=()=>{
+    const name=state.course.trim(),known=lookupCourse(name);
+    if(!name || (known && !known.custom) || !isRoomAdmin())return;
+    const pars=state.pars.slice();
+    function save(){
+      if(!isRoomAdmin() || state.course.trim()!==name || !samePars(state.pars,pars))return;
+      try{
+        const book=courseBook().filter(c=>courseKey(c.name)!==courseKey(name));
+        localStorage.setItem(catalogKey,JSON.stringify([{name,pars},...book]));
+        fillList();describeCourse();toast("この端末に18ホールのパーを保存しました");
+      }catch{toast("この端末には保存できませんでした")}
+    }
+    if(known)askConfirm("この端末に保存したパーを更新しますか？","更新する",save);else save();
+  };
+  describeCourse();
+}
+
 function renderPars(){
+  describeCourse();
 function build(el, from){
 el.innerHTML="";
 for(var i=from;i<from+9;i++){
@@ -2977,7 +3092,7 @@ build($("parOut"),0); build($("parIn"),9);
 $("parTotal").textContent = "OUT パー"+parHalf(0)+" ／ IN パー"+parHalf(9)+" ／ 合計 パー"+parTotal();
 refreshLockNotes();
 }
-$("btnParStd").addEventListener("click", function(){ if(settingsLocked()){ toast(settingsLockToast()); return;} state.pars=STD_PAR.slice(); renderPars(); toast("標準のパー72に戻しました");});
+$("btnParStd").addEventListener("click", function(){ if(settingsLocked()){ toast(settingsLockToast()); return;} replaceCoursePars(STD_PAR); toast("標準のパー72に戻しました");});
 
 $("btnStart").addEventListener("click", function(){
 var namesOk = state.players.every(function(p){ return (p.name||"").trim()!=="";});
@@ -5598,12 +5713,13 @@ function applyParPreset(){
   if(!isRoomAdmin()){ toast("このルームでは、設定の変更は管理者のみ可能です"); return; } /* FIX11_20261204 */
   var outSel = $("presetOut"), inSel = $("presetIn");
   var o = outSel ? outSel.value : "", i = inSel ? inSel.value : "";
+  if($("windsorOptions").hidden)return;
   if(!o || !i){ toast("前半と後半のコースを選んでください"); return; }
   var newPars = WINDSOR_NINES[o].pars.concat(WINDSOR_NINES[i].pars);
   function doApply(){
-    state.pars = newPars.slice();
-    if(!state.course) state.course = "ウィンザーパーク " + o + "-" + i;
-    renderPars(); renderBand();
+    state.course = "ウィンザーパーク " + o + "-" + i;
+    $("inCourse").value=state.course;
+    refreshAutoTitle();replaceCoursePars(newPars);renderBand();
     toast("ウィンザーパーク " + o + "-" + i + " のパーを設定しました（合計72）");
   }
   if(settingsLocked()){
@@ -5698,7 +5814,7 @@ function replaceRoster(names,course){
     state.scores=blankScores(names.length);
     myPi=null; focusMine=false;
     $("myPiSelect").value=$("myPiSelect2").value="";
-    if(course!=null){$("inCourse").value=state.course=course;refreshAutoTitle();}
+    if(course!=null){$("inCourse").value=state.course=course;refreshAutoTitle();linkCourse();}
     $("rosterPaste").value=$("rosterError").textContent="";
     renderPlayers(); renderBand();
     $("rosterBox").open=false;
@@ -6092,7 +6208,7 @@ function pairReceive(msg,mirror=false){
   pairIndex++;pairReady=true;
 }
 
-initPhotos();initTargets();
+initPhotos();initTargets();initCourseBook();
 if(pairRole)pairInit();
 else if(participantDemo){$("sampleIntro").hidden=false;startParticipantSample()}
 else renderRoomUI();

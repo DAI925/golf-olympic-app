@@ -74,7 +74,7 @@ const mobile=matchMedia("(max-width:799px)");
 const params=new URLSearchParams(location.search);
 const options=new URLSearchParams({mode:params.get("mode")||"both",players:params.get("players")==="3"?"3":"4",goldIron:params.get("goldIron")==="1"?"1":"0",animal:params.get("animal")==="1"?"1":"0"});
 let last;
-</script><script src="relay.js"></script><script>
+</script><script src="relay.js?v=album1"></script><script>
 function chooseSide(side){
   document.body.dataset.side=side;
   for(const role of ["host","player"]){
@@ -127,6 +127,6 @@ function ready(){
 }
 for(const role of (visitor?["player"]:["host","player"])){
   el(role).onload=visitor?visitorReady:ready;
-  el(role).src="./?demo="+role+"&"+options+"&build=pair1";
+  el(role).src="./?demo="+role+"&"+options+"&build=album1";
 }
 </script></body></html>

@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>管理者と参加者の連動デモ｜みどりの丘カップ</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e7eee8;color:#17362d;font:15px/1.5 "Hiragino Sans","Noto Sans JP",sans-serif;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+button,a{font:inherit;touch-action:manipulation;color:inherit;cursor:pointer}
+button{border:none;background:none;font-weight:650}
+header{background:#0b392f;color:#fff;padding:14px max(20px,calc(50vw - 562px));display:flex;align-items:center;gap:12px}
+h1{font-size:19px;letter-spacing:.04em;margin:0;white-space:nowrap}
+header small{margin-right:auto;color:#d8efe0;font-weight:bold;font-size:13px}
+header small:before{content:"";background:#a6eca8;display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+header button{border:1px solid #ffffff50;border-radius:20px;font-size:13px;padding:7px 15px}
+main{margin:auto;width:min(1160px,100%);display:grid;grid-template-columns:1fr 1fr;gap:18px;flex:1;min-height:0;padding:14px 18px 18px}
+section{display:flex;flex-direction:column;overflow:hidden;min-width:0;min-height:0;border-radius:20px;border:1px solid #c8d6ce;box-shadow:0 4px 15px #224d3710;background:#fff}
+h2{margin:0;font-size:16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #dce6dc;padding:12px 18px;white-space:nowrap}
+h2 svg{width:20px;height:20px;stroke:#1d624b;stroke-width:1.7;fill:none}
+h2 span{color:#567267;margin-left:auto;font-size:13px;font-weight:500}
+iframe{border:none;width:100%;min-height:0;flex:1;display:block}
+nav{display:none}
+aside{padding:12px 16px 0;max-width:1160px;margin:auto;width:100%;font-size:14px;color:#194e39;font-weight:600}
+aside button{border-bottom:1px solid;padding:0 2px}
+[hidden]{display:none!important}
+@media(max-width:799px){
+header{padding:8px 12px;gap:8px}header svg{width:25px}h1{font-size:16px}header button{padding:6px 10px;font-size:12px}header small{font-size:11px}
+nav{display:flex;gap:4px;padding:4px;background:#0b392f}
+nav button{flex:1;padding:9px 0;color:#dcefe3;font-size:15px;border-radius:9px}
+nav button[aria-pressed=true]{background:#f6faf3;color:#104837}
+nav button.new:after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#ffda81;vertical-align:top;margin-left:3px}
+main{display:block;padding:0}section{height:100%;border:0;border-radius:0;box-shadow:none}
+body[data-side=host] #guestPanel,body[data-side=player] #hostPanel,h2{display:none}
+aside{font-size:12px;padding:7px 10px;background:#e6f1e0}
+}
+.visitor :is(nav,#hostPanel,#issue,#restart,#invite){display:none!important}
+.visitor main{display:block;max-width:680px;padding:0}
+.visitor #guestPanel{height:100%;border-radius:0}
+.visitor h2{display:none}
+#mirror{color:#16593b;background:#e2f4da;padding:6px 12px;font-size:13px;text-align:center}
+dialog{border:none;border-radius:18px;color:#143f32;width:min(400px,92vw);padding:20px}
+dialog::backdrop{background:#001d19a6}
+dialog h3{margin:0;font-size:19px}
+dialog p{font-size:14px;margin:10px 0}
+dialog button,dialog input{padding:10px;margin:5px 0;width:100%;border:1px solid #cfdfd4;background:white;border-radius:10px}
+dialog form{display:flex;gap:8px}
+#copy{background:#13553c;color:white}
+#qr svg{display:block;width:min(250px,65vw);height:auto;margin:auto}
+#issue[disabled]{opacity:.5}
+@media(max-width:799px){body[data-side=player] #issue{display:none}header{gap:6px;padding:8px}header button{padding:7px 8px}header small{margin-right:auto}}
+@media(max-width:365px){header svg{display:none}}
+</style></head>
+<body data-side="host">
+<script>if(new URLSearchParams(location.search).get("view")==="player")document.body.classList.add("visitor");</script>
+<header><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="15" cy="26" rx="14" ry="4" fill="#a5d39c"/><ellipse cx="13" cy="26" rx="4" ry="1.5" fill="#133e2f"/><path d="M13 26V3" stroke="white" stroke-width="2"/><path d="M14 3l14 5-14 5z" fill="#ffcc68"/></svg>
+<h1>連動デモ</h1><small id="status" role="status">準備中</small>
+<button id="issue" disabled>スマホ連動</button><button id="restart">最初から</button></header>
+<nav><button id="tabHost" aria-pressed="true">管理者専用</button><button id="tabPlayer" aria-pressed="false">参加者専用</button></nav>
+<aside id="hint" aria-live="polite">2つの画面を準備しています…</aside>
+<main>
+<section id="hostPanel"><h2><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M12 17v4M7 21h10M7 13v-3m5 3V7m5 6V9"/></svg>管理者専用<span>競技設定・全員の集計・表彰</span></h2>
+<iframe title="管理者専用" id="host" allowfullscreen></iframe></section>
+<section id="guestPanel"><h2><svg viewBox="0 0 24 24"><rect x="5" y="1" width="14" height="22" rx="3"/><path d="M9 4h6M10 20h4"/></svg>参加者専用<span>山田 健 さん</span></h2>
+<div id="mirror" hidden>参加者のスマホから入力中です。こちらは確認用です。</div>
+<iframe title="参加者専用" id="player" allowfullscreen></iframe></section>
+</main>
+<dialog id="invite" aria-label="スマホ連動"><h3>参加者のスマホで入力</h3>
+<p id="inviteNote"></p><div id="qr"></div>
+<input id="playerUrl" aria-label="参加者専用リンク" readonly>
+<button id="copy">参加者用リンクをコピー</button>
+<p>1台専用のデモです。リンクを開くと、山田さんの入力操作がスマホに移ります。更新するとリンクは失効します。</p>
+<form method="dialog"><button type="button" id="endLink">連動を解除</button><button>閉じる</button></form></dialog>
+<script>
+const el=id=>document.getElementById(id),panel=id=>el(id).contentWindow;
+const mobile=matchMedia("(max-width:799px)");
+const params=new URLSearchParams(location.search);
+const options=new URLSearchParams({mode:params.get("mode")||"both",players:params.get("players")==="3"?"3":"4",goldIron:params.get("goldIron")==="1"?"1":"0",animal:params.get("animal")==="1"?"1":"0"});
+let last;
+</script><script src="relay.js"></script><script>
+function chooseSide(side){
+  document.body.dataset.side=side;
+  for(const role of ["host","player"]){
+    const tab=el(role==="host"?"tabHost":"tabPlayer");
+    tab.setAttribute("aria-pressed",String(role===side));
+    if(role===side)tab.classList.remove("new");
+  }
+  if(last)guide(last);
+}
+function guide(s){
+  last=s;
+  const onPlayer=visitor || mobile.matches && document.body.dataset.side==="player";
+  const c=s.scores[0],end=c[8].review?17:8,step=s.step;
+  const hint=step!=null?(onPlayer?"管理者が進めると、次の発表がここに届きます。":"管理者の「次の発表へ」で両方の画面が進みます。"):
+    c[17].review?(onPlayer?"確認が完了しました。管理者が表彰式を始めると自動で切り替わります。":"全員の確認が完了しました。管理者画面で表彰式を始めましょう。"):
+    c[end].s!=null?(end===8?"参加者画面で前半のスコアを確認してください。":"参加者画面で後半と18ホールの通算を確認してください。"):
+    (mobile.matches && !onPlayer?"「参加者専用」で":(onPlayer?"":"参加者画面で"))+(end+1)+"番の打数とパット数を入力しましょう。";
+  el("hint").textContent=visitor?hint.replace("参加者画面で",""):peer && step==null && !c[17].review?"参加者のスマホで入力すると、スコア速報に反映されます。":hint;
+}
+function fromPlayer(packet){if(visitor)messageHost(packet);else if(!peer)panel("host").pairAccept(packet)}
+function scoreUpdated(msg){
+  guide(msg);el("status").textContent=peer?"スマホ連動中":"連動中";version++;
+  if(document.body.dataset.side==="player")el("tabHost").classList.add("new");
+}
+function fromHost(msg){
+  panel("player").pairReceive(msg);guide(msg);syncStage();
+  if(document.body.dataset.side==="host")el("tabPlayer").classList.add("new");
+}
+function layout(){
+  if(visitor)return;
+  const btn=panel("host").document.getElementById("pairPlay");
+  if(btn)btn.style.display=mobile.matches && !peer?"block":"none";
+  if(last)guide(last);
+}
+if(!visitor){
+el("tabPlayer").onclick=()=>chooseSide("player");el("tabHost").onclick=()=>chooseSide("host");
+el("restart").onclick=()=>{
+  if(!last)return;
+  const fresh=new URLSearchParams({mode:last.mode,players:last.scores.length,goldIron:+last.gold,animal:+last.animal});
+  location.replace("?"+fresh);
+};
+}
+mobile.addEventListener("change",layout);
+function ready(){
+  const a=panel("host"),p=panel("player");
+  if(!a.pairSnapshot || !p.pairReceive || !a.document.body.classList.contains("pair-host") || !p.document.body.classList.contains("pair-player"))return;
+  layout();a.pairReady=true;el("issue").disabled=false;
+  const msg=last||a.pairSnapshot();
+  p.pairReceive(msg);guide(msg);syncStage();el("status").textContent="連動中";
+}
+for(const role of (visitor?["player"]:["host","player"])){
+  el(role).onload=visitor?visitorReady:ready;
+  el(role).src="./?demo="+role+"&"+options+"&build=pair1";
+}
+</script></body></html>

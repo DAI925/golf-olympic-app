@@ -4,6 +4,29 @@ const visitor=params.get("view")==="player";
 let link=null,peer="",pending=null,ack="",version=0,remoteAt=0;
 const rand=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,"0")).join("");
 const device=rand();
+const gallery={},downloaded={},incomingPhotos={};
+function sendDemoPhoto(kind,src){
+  if(visitor || !["cover","group"].includes(kind))return;
+  gallery[kind]={src,id:rand()};
+  panel("player").receivePairPhoto(kind,src);
+  if(peer)sendPicture(kind);
+}
+function sendPicture(kind){
+  const {src,id}=gallery[kind];
+  const n=Math.max(1,Math.ceil(src.length/11000));
+  for(let i=0;i<n;i++)link?.send("picture",{peer,kind,id,i,n,chunk:src.slice(i*11000,(i+1)*11000)});
+}
+function receivePicture(d){
+  const {kind,id,i,n,chunk}=d;
+  if(!["cover","group"].includes(kind) || !Number.isInteger(i) || !Number.isInteger(n) || n<1 || n>14 || i<0 || i>=n || typeof chunk!=="string" || chunk.length>11000)return;
+  if(incomingPhotos[kind]?.id!==id)incomingPhotos[kind]={id,parts:Array(n).fill(null)};
+  const parts=incomingPhotos[kind].parts;
+  parts[i]=chunk;
+  if(!parts.includes(null)){
+    panel("player").receivePairPhoto(kind,parts.join(""));
+    downloaded[kind]=id;delete incomingPhotos[kind];
+  }
+}
 const statusText=v=>el("status").textContent=v;
 function messageHost(data){
   pending={...data,id:rand()};statusText("送信中");
@@ -32,6 +55,7 @@ function receiveGuest(kind,body,sender){
     peer=sender;ack="";displayMirror(true);el("invite").close();
     statusText("スマホ連動中");
   }
+  if(kind==="join")for(const k of Object.keys(gallery))if(body.photos?.[k]!==gallery[k].id)sendPicture(k);
   if(kind==="score" && body.id!==ack && last.step==null && body.rev===last.rev){
     ack=body.id;
     panel("host").pairAccept(body);
@@ -43,6 +67,7 @@ function receiveGuest(kind,body,sender){
 function receiveStage(kind,data){
   if(kind==="closed"){endVisitor();return}
   if(data.peer!==device)return;
+  if(kind==="picture"){receivePicture(data);return}
   if(kind==="busy"){statusText("使用中");el("hint").textContent="参加者画面は別の端末で使用中です。";el("guestPanel").hidden=true;return}
   if(kind!=="stage" || data.version<version)return;
   remoteAt=Date.now();
@@ -71,7 +96,12 @@ async function connectDemo(token){
   const client=transport.mqtt.connect(transport.MQTT_BROKER_URLS[0],{clientId:"demo-"+device,clean:true,reconnectPeriod:2400,keepalive:25,connectTimeout:18000});
   const incoming=topic+(visitor?"/stage":"/score"),outgoing=topic+(visitor?"/score":"/stage");
   let seq=0,seen=new Map(),active=false;
-  async function send(kind,data={}){
+  let sending=Promise.resolve(),receiving=Promise.resolve();
+  function send(kind,data={}){
+    sending=sending.then(()=>transmit(kind,data)).catch(()=>{});
+    return sending;
+  }
+  async function transmit(kind,data={}){
     if(!client.connected)return;
     const iv=crypto.getRandomValues(new Uint8Array(12));
     const plain=new TextEncoder().encode(JSON.stringify({kind,data,device,n:++seq}));
@@ -83,7 +113,7 @@ async function connectDemo(token){
   const pulse=()=>{
     if(link!==api)return;
     if(visitor){
-      if(active){if(pending)send("score",pending);else send("join")}
+      if(active){if(pending)send("score",pending);else send("join",{photos:{...downloaded}})}
       if(Date.now()-remoteAt>16000){
         statusText("接続待ち");el("player").inert=true;
         el("hint").textContent="管理者画面に接続しています。管理者がページを開いているか確認してください。";
@@ -101,7 +131,10 @@ async function connectDemo(token){
   }));
   client.on("close",()=>{if(link===api){active=false;if(visitor){statusText("再接続中");el("player").inert=true}else el("inviteNote").textContent="通信を再接続しています。"}});
   client.on("error",()=>{if(link===api && !visitor)el("inviteNote").textContent="通信を確認してください。自動で再接続します。"});
-  client.on("message",async(topic,buf)=>{
+  client.on("message",(topic,buf)=>{
+    receiving=receiving.then(()=>receiveFrame(topic,buf)).catch(()=>{});
+  });
+  async function receiveFrame(topic,buf){
     if(link!==api || topic!==incoming || buf.length>30000)return;
     try{
       const raw=Uint8Array.from(atob(buf.toString()),ch=>ch.charCodeAt(0));
@@ -112,7 +145,7 @@ async function connectDemo(token){
       if(visitor)receiveStage(msg.kind,msg.data);
       else receiveGuest(msg.kind,msg.data,msg.device);
     }catch{}
-  });
+  }
 }
 function visitorReady(){
   if(!panel("player").pairReceive || link)return;

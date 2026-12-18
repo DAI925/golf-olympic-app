@@ -993,6 +993,60 @@ body.tourney #hostGroup:not([hidden]),body.tourney #pcPhoto:not([hidden]){displa
 #entryList .tentative .prize-help{margin:6px 0 0}
 #entryList .tentative small{display:block;text-align:center;font-size:13px;margin-top:6px}
 @media(max-width:375px){#entryList .tentative button{font-size:14px;padding-inline:3px}#entryList .tentative .prize-record{font-size:12px;margin-left:4px}}
+</style><style>body:has(#view-progress.on) :is(#tourneyHero,header.band){display:none!important}
+#view-progress h2.sec{margin:14px 0 11px;font-size:18px}
+#progressUnits{margin-left:auto;color:var(--ink2);font-size:13px;font-weight:650}
+#view-progress #progressHint{margin:9px 3px 0!important;font-size:12px;line-height:1.6}
+#progressBody{position:relative;isolation:isolate;overflow:auto;max-height:max(200px,calc(100dvh - 154px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));background:var(--surface);border-radius:14px;border:1px solid var(--line);box-shadow:0 4px 12px #173c2b08}
+.round-grid{--first:46px;--width:84px;--tot:#103e32;--head:#14543f;--headMe:#207057;--spot:#e2f3e7;--stripe:#f6f8f5;--border:#dce6df;--pt:#13624e;--bad:#a13221;--blank:#96a89c;table-layout:fixed;border-spacing:0;border-collapse:separate;width:100%;min-width:calc(var(--first) + var(--players)*var(--width));text-align:center;font-variant-numeric:tabular-nums;font-size:17px}
+.round-grid.four{min-width:0}
+.round-grid th,.round-grid td{padding:0;text-align:center;background:var(--surface);vertical-align:middle;line-height:1.2}
+.round-grid tr>:first-child{width:var(--first);position:sticky;left:0;z-index:2;font-size:13px;font-weight:800}
+.round-grid .results{border-left:1px solid var(--border)}
+.round-grid .me{position:sticky;left:var(--first);z-index:1}
+.round-grid :is(thead,tfoot) :is(td,th){position:sticky;z-index:3;color:white;background:var(--head);border-color:#ffffff26}
+.round-grid thead th{top:0;padding:9px 0 6px;font-size:16px;vertical-align:bottom}
+.round-grid thead tr>:first-child{vertical-align:middle}
+.round-grid :is(thead,tfoot) :is(.me,:first-child){z-index:4}
+.round-grid thead .me{background:var(--headMe)}
+.round-grid .grid-name{padding:0 3px;overflow-wrap:anywhere;text-wrap:balance}
+.round-grid .me .grid-name:before{content:"自分";font-size:10px;vertical-align:2px;background:#ffe4a1;color:#493110;padding:1px 3px;border-radius:4px;margin-right:3px;display:inline-block;white-space:nowrap}
+.round-grid .grid-units{margin-top:6px;font-weight:600;color:#daf4e9;font-size:12px}
+.round-grid.dual .grid-units span+span{color:#ffe4a1}
+.round-grid.dual .results>div:not(.grid-name){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}
+.round-grid.dual .results>div:not(.grid-name) span+span{border-left:1px solid #6a97852b}
+.round-grid tbody :is(th,td){height:clamp(36px,5.2dvh,49px);border-bottom:1px solid var(--border);font-weight:650}
+.round-grid tbody th{color:var(--ink2)}
+.round-grid tbody tr:nth-child(even)>*{background:var(--stripe)}
+.round-grid tbody tr td.me{background:var(--spot);font-weight:800}
+.round-grid tbody .points{color:var(--pt);font-weight:800}
+.round-grid tbody .loss{color:var(--bad)}
+.round-grid .empty{color:var(--blank);font-weight:500}
+.round-grid .wide{font-size:12px;overflow-wrap:anywhere}
+.round-grid .half-sum tr>*{background:var(--surface2);font-weight:850;border-bottom:2px solid var(--border)}
+.round-grid .half-sum tr td.me{background:var(--surface2)}
+.round-grid tfoot tr>*{bottom:0;background:var(--tot);height:50px;font-weight:850}
+.round-grid tfoot .points{color:#ffdf92}
+.round-grid tfoot .me{background:var(--headMe)}
+@media(max-width:480px){
+ .round-grid{--first:38px;--width:78px;font-size:16px}
+ .round-grid:not(.dual){--width:68px}
+ .round-grid thead th{font-size:14px}
+ .round-grid .grid-name{padding:0 1px}
+ .round-grid .wide{font-size:11px}
+ #view-progress h2.sec{font-size:16px}
+ #progressUnits{font-size:12px}
+}
+@media(max-width:356px){
+ .round-grid{--first:34px;font-size:14px}
+ .round-grid thead th{font-size:13px}
+ .round-grid .grid-units{font-size:11px}
+ .round-grid .me .grid-name:before{font-size:9px;margin-right:1px;padding:1px 2px}
+}
+@media(prefers-color-scheme:dark){
+ .round-grid{--spot:#173d31;--stripe:#18241e;--border:#374b41;--pt:#87dab4;--bad:#ffb19c;--blank:#81958a}
+}
+@media print{#progressBody{max-height:none;overflow:visible}.round-grid{print-color-adjust:exact}}
 </style></head>
 <body>
 <script>
@@ -1338,9 +1392,9 @@ if(/^#r=/i.test(location.hash)) document.body.classList.add("joining");</script>
 
 <!-- ============ PROGRESS ============ -->
 <section class="view" id="view-progress">
-<h2 class="sec"><span class="no">3</span><span id="progressTitle">現在の経過</span></h2>
-<p id="progressHint" class="hint" style="margin-top:0"></p>
-<div id="progressBody"></div>
+<h2 class="sec"><span class="no">3</span><span id="progressTitle">現在の経過</span><span id="progressUnits"></span></h2>
+<div id="progressBody" role="region" aria-labelledby="progressTitle" tabindex="0"></div>
+<p id="progressHint" class="hint" hidden></p>
 </section>
 
 <!-- ============ CARD ============ -->
@@ -2116,67 +2170,6 @@ netProv=Math.round((t.gross-hdProv)*10)/10;
 }
 return {entered:t.entered, gross:t.gross, putts:t.putts, parSoFar:parSoFar, vsPar:vsPar, netProv:netProv, hdProv:hdProv};
 }
-/* Nearpin pool still riding after the par-3 holes that have actually been
-   played so far. Holes nobody has entered yet do not feed the pool yet.
-   KESHI_RULE_20261216: 消しが成立したホールでは NP分は山に加わらず消え、
-   山はそのまま残る（poolAlloc と同じ規則）。 */
-function currentPool(limit=18){
-if(!state.carryover) return {pool:0, lastWinHole:-1};
-var pool=0, lastWin=-1, baseNP=state.medalPts.nearpin||0;
-for(var h=0;h<limit;h++){
-if(!poolHole(h)) continue;
-var played=false, win=false, keshi=false, k;
-for(k=0;k<state.players.length;k++){ var c=state.scores[k][h]; if(c.s!=null){ played=true; if(c.np) win=true; } }
-if(!played) continue;
-for(k=0;k<state.players.length;k++){ var c2=state.scores[k][h]; if(c2.kh && c2.s!=null && !c2.np) keshi=true; }
-if(keshi){ /* このホールのNP分は消滅。山はそのまま持ち越し */ }
-else if(win){ pool=0; lastWin=h; }
-else pool+=baseNP*holeFactor(h);
-}
-return {pool:pool, lastWinHole:lastWin};
-}
-/* FIX7_20261204（追加指示・Dai 15:22）: ハーフ終了時点の前半結果。
-   全員の1〜9番がそろったときだけ、前半グロスと前半時点のオリンピック点数を
-   ③経過に出す。オリンピック点数は前半9ホールだけで計算し直す（ニアピン・消しの
-   山も前半の中でだけ解決し、後半に持ち越した山はまだ誰の点数にもしない）。
-   ダブルペリアのネットや隠しホールに関わる数字はここには出さない。 */
-function frontNineComplete(){
-return state.players.every(function(p,pi){
-for(var h=0;h<9;h++){ if(state.scores[pi][h].s==null) return false; }
-return true;
-});
-}
-function frontNinePoints(pi){
-var medal=0, auto=0, sao=0, sand=0, h;
-for(h=0;h<9;h++){ var bd=holeBreakdown(pi,h); medal+=bd.medal; auto+=bd.auto; sao+=bd.sao; sand+=bd.sand; }
-var baseNP=state.medalPts.nearpin||0, keshiPts=state.medalPts.keshi||0;
-var npPts=0, khPts=0, pool=0, streak=0;
-function winnersAt(hh){ var w=[]; for(var k=0;k<state.players.length;k++){ var c=state.scores[k][hh]; if(eligibleMark(hh,"np") && c.np && c.s!=null) w.push(k);} return w; }
-/* KESHI_RULE_20261216: poolAlloc と同じ消し規則（前半内だけで再計算する） */
-function keshiAt(hh){ var w=winnersAt(hh), out=[]; for(var k=0;k<state.players.length;k++){ var c=state.scores[k][hh]; if(c.kh && c.s!=null && w.indexOf(k)<0) out.push(k);} return out; }
-for(h=0;h<9;h++){
-var w=winnersAt(h);
-if(!state.carryover){
-if(poolHole(h)){
-var khF=keshiAt(h);
-if(khF.length){ if(khF.indexOf(pi)>=0) khPts+=keshiPts*holeFactor(h); }
-else if(w.indexOf(pi)>=0) npPts+=baseNP*holeFactor(h);
-} else {
-if(w.indexOf(pi)>=0) npPts+=baseNP*holeFactor(h);
-var c0=state.scores[pi][h]; if(c0.kh && c0.s!=null) khPts+=keshiPts*holeFactor(h);
-}
-} else if(poolHole(h)){
-streak++;
-var khF2=keshiAt(h);
-if(khF2.length){ if(khF2.indexOf(pi)>=0) khPts+=keshiPts*streak*holeFactor(h); }
-else { pool += baseNP*holeFactor(h); if(w.length){ if(w.indexOf(pi)>=0) npPts+=pool/w.length; pool=0; streak=0; } }
-} else {
-if(w.indexOf(pi)>=0) npPts+=baseNP*holeFactor(h);
-var c1=state.scores[pi][h]; if(c1.kh && c1.s!=null) khPts+=keshiPts*holeFactor(h);
-}
-}
-return {total: medal+auto+sao+sand+npPts+khPts-3*animalSummary(pi).out, poolLeft: state.carryover? pool: 0};
-}
 function dpHandicap(pi){
 var k=state.dpHidden.length;
 if(k===0) return 0;
@@ -2776,17 +2769,6 @@ function renderReviewStatus(){
   if(state.hole===17 && done && !allReviewed()){next.disabled=true;next.textContent="最終確認済み";}
 }
 $("reviewAction").onclick=()=>requestReview(state.hole<9?9:18);
-function reviewProgressHtml(){
-  if(participantMode())return "";
-  const count=end=>state.players.filter((_,i)=>reviewed(i,end)).length;
-  const n=state.players.length;
-  return '<div class="card"><b>本人確認の進み具合</b><div class="review-count">前半 '+count(9)+' / '+n+'名　最終 '+count(18)+' / '+n+'名</div></div>';
-}
-function reviewBadge(pi){
-  if(participantMode())return "";
-  return '<div class="prog-row"><span>スコア確認</span><b>'+(reviewed(pi,18)?"最終確認済み":reviewed(pi,9)?(missingScore(pi,18)<0?"最終確認待ち":"前半確認済み"):missingScore(pi,9)<0?"前半確認待ち":"前半入力中")+'</b></div>';
-}
-
 function viewGateLocked(v){ return (v==="card"||v==="result") && !allReviewed(); }
 var GATE_MSG="全員が18ホールの最終確認を終えると、スコアカードと結果が開きます";
 function refreshTabGates(){
@@ -3290,87 +3272,78 @@ var d2=document.createElement("div"); d2.innerHTML=sum; wrap.appendChild(d2);
 /* ================= Progress (in-round standings) ================= */
 // A display restriction only. Full scores must still sync for end-of-round results.
 function progressLimit(){ return participantMode()?9:18; }
+// Share the same scoring rules as the final results. Allocate the pool only once,
+// within the visible holes, including when a participant is following a live room.
 function renderProgress(){
-syncDiamondPts();
-var box=$("progressBody"); if(!box) return;
-const limit=progressLimit(), frontOnly=limit===9;
-$("progressTitle").textContent=frontOnly?"前半の経過（1〜9番）":"現在の経過";
-$("progressHint").textContent=(frontOnly?"参加者には前半の入力分だけを表示します。":"入力済みの全ホールを集計しています。")+
-  (state.playMode==="olympic"?"暫定順位はポイントの多い順です。":"暫定順位は対パーの順です。");
-const hold=hiddenPrizes();
-if(hold && state.playMode!=="comp")$("progressHint").textContent+=provisionalNote();
-var stats=state.players.map(function(p,pi){ return {pi:pi, name:p.name, ps:progressStats(pi,limit), op:olympicPoints(pi,limit,hold)};});
-var ranked=stats.filter(function(s){ return s.ps.entered>0;}).slice().sort(function(a,b){ return (a.ps.vsPar-b.ps.vsPar)||(a.ps.gross-b.ps.gross);});
-var pr=0, prev=null;
-ranked.forEach(function(s,i){ if(prev===null||s.ps.vsPar!==prev){ pr=i+1; prev=s.ps.vsPar;} s.provRank=pr;});
-stats.forEach(function(s){ if(s.ps.entered===0) s.provRank=null;});
-var order=ranked.concat(stats.filter(function(s){ return s.ps.entered===0;}));
-/* V2_20261216（Claude）: オリンピックだけのときは、ポイントの多い順に並べ、暫定順位もポイントで付ける */
-var pm=state.playMode;
-if(pm==="olympic"){
-order=stats.slice().sort(function(a,b){ return (b.op.total-a.op.total)||(a.pi-b.pi);});
-var pr2=0, prev2=null;
-order.forEach(function(s,i){ if(prev2===null||s.op.total!==prev2){ pr2=i+1; prev2=s.op.total;} s.provRank=pr2;});
-}
-var provSt=(pm!=="comp")? settlement(limit,hold) : null;
-var cp=currentPool(limit);
-var html="";
-html+=reviewProgressHtml()+missingHolesHtml(limit);
-if(pm!=="comp" && !hold){
-html+='<div class="card"><b>ニアピンの山（キャリーオーバー）</b>';
-if(!state.carryover){
-html+='<p class="hint" style="margin:6px 0 0">キャリーオーバーは「なし」です。ニアピンはホールごとにその場で付きます（パー3で消しが付くと、そのホールのニアピンは消えます）。</p>';
-} else if(cp.pool>0){
-html+='<p style="margin:6px 0 0">現在 <b>'+fmtPts(cp.pool)+'点</b> が積み上がっています（未取得のニアピンの点数です）。次のパー3ホールでニアピン獲得者がまとめて受け取ります。最後のパー3まで獲得者がいなければ流れます。</p>';
-} else {
-html+='<p class="hint" style="margin:6px 0 0">現在、積み上がっている山はありません。'+(cp.lastWinHole>=0? "直近では "+(cp.lastWinHole+1)+"番ホールで山が受け取られました。":"")+'</p>';
-}
-html+='</div>';
-}
-/* FIX7（ハーフ結果）: 全員の前半がそろったときだけ、前半の合計結果カードを出す。
-   後半・通算の結果と、ダブルペリアのネット・隠しホールに関わる数字は出さない。 */
-if(frontNineComplete()){
-var fh='<div class="card" style="border:2px solid var(--green)"><b>🏁 前半（1〜9番）の結果</b><table class="rank" style="margin-top:6px"><tr><th style="text-align:left">プレイヤー</th><th>前半グロス</th>'+(pm!=="comp"? '<th>オリンピック（前半）</th>':'')+'</tr>';
-var poolLeft9=0;
-state.players.forEach(function(p,pi){
-var g=0; for(var hh=0;hh<9;hh++) g+=state.scores[pi][hh].s;
-var fp=hold?olympicPoints(pi,9,true):frontNinePoints(pi); poolLeft9=fp.poolLeft||0;
-fh+='<tr><td style="text-align:left">'+esc(p.name)+'</td><td><b>'+g+'</b></td>'+(pm!=="comp"? '<td>'+fmtPts(fp.total)+'点</td>':'')+'</tr>';
-});
-fh+='</table><p class="hint" style="margin:6px 0 0">全員の前半9ホールの入力が完了しました。'
-+(state.method==="dp"? '全員の最終確認が終わると、ダブルペリアの順位が確定します。':"")
-+((poolLeft9>0 && pm!=="comp")? '前半終了時点で、ニアピンの山が '+fmtPts(poolLeft9)+'点 積み上がっています（後半へ繰り越し）。':"")
-+'</p></div>';
-html+=fh;
-}
-order.forEach(function(s){
-var ps=s.ps, op=s.op;
-var vsTxt = ps.entered===0? "–" : (ps.vsPar===0? "イーブン" : ps.vsPar<0? ("−"+Math.abs(ps.vsPar)) : ("+"+ps.vsPar));
-var parts = MEDALS.filter(function(m){return op.counts[m.key]>0;}).map(function(m){ return m.name+"×"+op.counts[m.key];});
-if(op.goldLoss) parts.push("金・3パット以上 "+op.goldLoss+"点");
-if(op.eagle>0) parts.push("イーグル×"+op.eagle);
-if(op.birdie>0) parts.push("バーディー×"+op.birdie);
-if(op.nearpinHoles>0) parts.push("ニアピン（"+fmtPts(op.nearpinPts)+"点）");
-if(op.sand>0) parts.push("砂×"+op.sand);
-if(op.keshi>0) parts.push("消し×"+op.keshi);
-if(op.saoWin>0) parts.push("サオ成功×"+op.saoWin);
-if(op.saoLose>0) parts.push("サオ失敗×"+op.saoLose);
-if(animalEnabled()) parts.push(op.animal.label);
-html+='<div class="card"><div class="prog-head"><span class="nm">'+(s.provRank? "暫定"+s.provRank+"位　":"")+esc(s.name)+'</span>'
-+'<span class="prog-badge'+(ps.entered===limit?" done":"")+'">'+(ps.entered===limit? (frontOnly?"前半入力済み":"全ホール入力済み") : "入力中 "+ps.entered+" / "+limit+"H")+'</span>'
-+(pm!=="comp"? '<span class="prog-pts"><small>オリンピック</small> '+fmtPts(op.total)+'点</span>' : '')+'</div>'
-+reviewBadge(s.pi)
-+(provSt? (function(){ var bv=provSt.bal[s.pi]; return '<div class="prog-row"><span>暫定精算（'+(frontOnly?"前半のみ":"いま終わった場合")+'）</span><b class="prov-money '+(bv>0?"plus":bv<0?"minus":"")+'">'+(bv>0?"+":bv<0?"−":"±")+Math.abs(bv).toLocaleString("ja-JP")+curUnit()+'</b></div>'; })() : '')
-+'<div class="prog-row"><span>グロス（入力済みホール）</span><b>'+(ps.entered? ps.gross : "–")+'</b></div>'
-+'<div class="prog-row"><span>対パー（入力済みホール）</span><b>'+vsTxt+'</b></div>'
-+(pm==="olympic"? '' : state.method==="dp"
-? '<div class="prog-row"><span>暫定ネット（参考）</span><b>–（ダブルペリアは精算時に確定）</b></div>'
-: '<div class="prog-row"><span>暫定ネット（参考）</span><b>'+(ps.entered? ps.netProv : "–")+'</b></div>')
-+'<div class="prog-row"><span>パット（入力済みホール）</span><b>'+ps.putts+'</b></div>'
-+(pm==="comp"? '' : parts.length? '<div class="prog-row"><span>オリンピック内訳</span><span class="medal-counts"><span>'+esc(parts.join(" "))+'</span></span></div>' : '<div class="prog-row"><span>オリンピック内訳</span><span>まだポイントなし</span></div>')
-+'</div>';
-});
-box.innerHTML=html;
+  syncDiamondPts();
+  const box=$("progressBody"),limit=progressLimit(),frontOnly=limit===9;
+  const olympic=state.playMode!=="comp",hold=hiddenPrizes();
+  const pool=olympic?poolAlloc(limit,hold):null;
+  const players=state.players.map((p,pi)=>pi);
+  const self=players.indexOf(myPi);
+  if(self>0)players.unshift(...players.splice(self,1));
+  const mine=pi=>pi===myPi?" me":"";
+  const compact=players.length<=4;
+  const note=[];
+  if(olympic && hold)note.push(provisionalNote());
+  if(olympic && animalEnabled())note.push("アニマルの減点は"+(frontOnly?"9番":"9・18番")+"に含みます。");
+  $("progressTitle").textContent=frontOnly?"前半の経過":"現在の経過";
+  $("progressHint").textContent=note.join(" ");
+  $("progressHint").hidden=!note.length;
+  $("progressUnits").textContent=olympic?"打数 ／ オリンピック点":"打数";
+  const empty='<span class="empty" aria-label="未入力">–</span>';
+  function value(n,unit){
+    if(n==null)return empty;
+    const label=fmtPts(n);
+    return '<span class="'+(unit==="打"?"strokes":"points")+(n<0?" loss":"")+(label.length>3?" wide":"")+'" aria-label="'+label+unit+'">'+label+'</span>';
+  }
+  function cell(pi,score,points){
+    return '<td class="results'+mine(pi)+'" data-player="'+pi+'"><div>'+value(score,"打")+(olympic?value(points,"点"):"")+'</div></td>';
+  }
+  const columns=players.map(pi=>{
+    const name=esc(state.players[pi].name||"プレイヤー"+(pi+1));
+    return '<th scope="col" class="results'+mine(pi)+'"><div class="grid-name">'+name+'</div>'+
+      '<div class="grid-units"><span>打数</span>'+(olympic?'<span>点</span>':'')+'</div></th>';
+  }).join("");
+  const sums=()=>players.map(()=>({score:null,points:null}));
+  const total=sums();
+  function summaryRow(label,arr){
+    return '<tr><th scope="row">'+label+'</th>'+players.map((pi,i)=>cell(pi,arr[i].score,arr[i].points)).join("")+'</tr>';
+  }
+  let body="";
+  for(let start=0;start<limit;start+=9){
+    const half=sums();
+    body+='<tbody>';
+    for(let h=start;h<start+9;h++){
+      body+='<tr data-hole="'+(h+1)+'"><th scope="row">'+(h+1)+'</th>';
+      players.forEach((pi,i)=>{
+        const sc=state.scores[pi][h];
+        const penalty=olympic && animalEnabled() && h%9===8 ? 3*cardCount(sc.animal):0;
+        let points=null;
+        if(olympic && (sc.s!=null || penalty)){
+          const bd=holeBreakdown(pi,h);
+          points=bd.medal+bd.auto+bd.sao+bd.sand+pool.npPerHole[pi][h]+pool.khPerHole[pi][h]-penalty;
+        }
+        for(const acc of [half[i],total[i]]){
+          if(sc.s!=null)acc.score=(acc.score??0)+sc.s;
+          if(points!=null)acc.points=(acc.points??0)+points;
+        }
+        body+=cell(pi,sc.s,points);
+      });
+      body+='</tr>';
+    }
+    body+='</tbody>';
+    if(!frontOnly)body+='<tbody class="half-sum">'+summaryRow(start?"後半":"前半",half)+'</tbody>';
+  }
+  const table='<table class="round-grid'+(olympic?' dual':'')+(compact?' four':'')+'" style="--players:'+players.length+'" aria-labelledby="progressTitle progressUnits">'+
+    '<thead><tr><th scope="col">H</th>'+columns+'</tr></thead>'+body+
+    '<tfoot>'+summaryRow('合計',total)+'</tfoot></table>';
+  const top=box.scrollTop,left=box.scrollLeft;
+  if(box._visibleTable!==table){
+    box.innerHTML=table;
+    box._visibleTable=table;
+    box.scrollTop=top;box.scrollLeft=left;
+  }
 }
 
 /* ================= Ceremony （表彰式モード） =================
@@ -4219,20 +4192,6 @@ renderBand();
 toast("遊び方を「"+b.textContent+"」にしました");
 });
 });
-/* 入力もれ：誰かが入力済みなのに、自分の打数が空いているホール */
-function missingHolesHtml(limit=18){
-var rows=[], anyMissing=false;
-state.players.forEach(function(p,pi){
-var miss=[];
-for(var h=0;h<limit;h++){
-if(state.scores[pi][h].s!=null) continue;
-if(state.players.some(function(q,qi){ return qi!==pi && state.scores[qi][h].s!=null; })) miss.push(h+1);
-}
-if(miss.length){ anyMissing=true; rows.push('<div class="missing-row"><b>'+esc(p.name)+'</b><span class="holes">'+miss.join("・")+'番</span></div>'); }
-});
-if(!anyMissing) return "";
-return '<div class="card" style="border:2px solid #e0a33a"><b>⚠ 入力もれ</b><p class="hint" style="margin:4px 0 6px">ほかの人は入力済みなのに、打数が入っていないホールです。</p>'+rows.join("")+'</div>';
-}
 // A participant is responsible for one row even while viewing the entire field.
 function entryScope(){
   if(participantMode() || (focusMine && myPi!=null)){
@@ -6129,6 +6088,7 @@ function pairReceive(msg,mirror=false){
     if(was){golfSound.finish();ceremonySeenStep=-2}
     showView(allReviewed()?"card":"input");
   }else if(currentView==="input")renderInput();
+  else if(currentView==="progress")renderProgress();
   pairIndex++;pairReady=true;
 }
 

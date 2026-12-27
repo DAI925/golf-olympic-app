@@ -1154,6 +1154,8 @@ if(/^#r=/i.test(location.hash)) document.body.classList.add("joining");</script>
 
 <label class="animal-choice" id="trioOption" hidden><input type="checkbox" id="goldIron">
 <span><b>金鉄ルール（3人用）</b><small>遠い順に金・銀・銅。1パットで4点・3点・2点。金は2パットで鉄1点、3パット以上で−1点。9番と18番は2倍です。</small></span></label>
+<label class="olym-only animal-choice"><input type="checkbox" id="autoSao">
+<span><b>3パット以上を自動減点</b><small>サオの宣言に関係なく全員が対象です。通常は−3点、9番・18番は−6点。入力済みのホールにも適用します。</small></span></label>
 <label class="olym-only animal-choice"><input type="checkbox" id="animalGame">
 <span><b>アニマルゲーム</b><small>9番・18番で各ハーフの枚数を入力。1枚につきオリンピックから3点減点します。</small></span></label>
 <div class="round-fields">
@@ -1420,7 +1422,7 @@ if(/^#r=/i.test(location.hash)) document.body.classList.add("joining");</script>
 <section class="view" id="view-card">
 <h2 class="sec"><span class="no">4</span>スコアカード</h2>
 <div id="cardTables"></div>
-<p class="hint">○＝バーディー以下（赤字）、△＝ボギー以上（青字）。ダブルペリアの隠しホールは非開示です。「特別」行の記号は、イ＝イーグル、バ＝バーディー、ニ＝ニアピン、消＝消し、サ＝サオ、砂＝砂です。<b>9番・18番は全ポイント2倍</b>で計算されています（見出しに「×2」と表示）。</p>
+<p class="hint">○＝バーディー以下（赤字）、△＝ボギー以上（青字）。ダブルペリアの隠しホールは非開示です。「特別」行の記号は、イ＝イーグル、バ＝バーディー、ニ＝ニアピン、消＝消し、サ＝サオ、サ−＝3パット以上の減点、砂＝砂です。<b>9番・18番は全ポイント2倍</b>で計算されています（見出しに「×2」と表示）。</p>
 </section>
 
 <!-- ============ RESULT ============ -->
@@ -1473,7 +1475,7 @@ if(/^#r=/i.test(location.hash)) document.body.classList.add("joining");</script>
 <button data-c="on" class="on">あり</button>
 <button data-c="off">なし</button>
 </div>
-<p class="hint default-medals" style="margin-bottom:0">ルール：<b>9番・18番はホールのポイントが2倍</b>です。メダル、バーディー、イーグル、ニアピン、消し、サオ（成功の＋も失敗の−も）、砂がすべて2倍になります。上の点数欄は1倍時の基本点で、9番・18番では自動で2倍にして集計します。たとえば5人打ちのダイヤ（8点）は9番・18番では16点です。<b>ダイヤモンドは5人打ちのとき8点、通常（5人以外）は7点</b>で、人数に合わせて自動で切り替わります（上の点数欄にも自動で反映されます）。<b>プラチナは5人打ちのとき5点</b>で、5人打ちでは自動で5点に固定されます（9番・18番では10点）。バーディー・イーグルはスコアから自動判定します（バーディー3点・イーグル10点、イーグルはバーディーと重複しません）。同じメダルは1ホールにつき1人だけが付けられます。プラチナは5人打ちのときだけ使えます。打数を入力していないホールのポイントは精算に入りません。サオは、付けたホールで1パットなら＋点数、3パット以上なら−点数、2パットは0点、0パット（チップイン）は対象外で0点です。砂は、バンカーから1回で出して、ワンパットで決めたときに付ける3点です（条件を満たしたときに手入力で付けます。自動判定はしません）。砂はメダルとは別の独立した項目なので、メダルと重ねて付けられます。ニアピンは1ホール1人まで。キャリーオーバー「あり」では、パー3ホールでニアピン獲得者がいないと、そのニアピンの点数（3点）は山（プール）に積み上がって次のパー3ホールへ繰り越し、ニアピンが取れたら積み上がった山を全部受け取ります（最後まで残った分は流れます）。<b>消し</b>は、グリーン外から寄せワンでパーを取った人が、そのホールのニアピンを消すルールです（該当したら手入力で付けます）。パー3ホールで消しが付くと、そのホールのニアピン分（3点）は山に入らず消え、ニアピン獲得者がいてもそのホールの分は受け取れません。それより前に積み上がった山は、そのまま次のパー3へ持ち越します。消しを付けた人は、その時点でニアピンが積み上がっているホール数×1点を受け取ります（積み上がり2ホール目なら2点、4ホール目なら4点）。キャリーオーバー「なし」では消しは1点で、そのホールのニアピンは同じく消えます。パー3以外で付けた消しは通常どおりその場で付きます。パー3以外で付けたニアピンは通常の点数です。消しは1ホール1回までです（9番・18番では2倍）。<br>精算は「（自分の点数 − 平均点）× 人数 × 1点の金額」で計算します（全員と個別に差額精算するのと同じ総額になります）。支払いの受け渡しは最小回数になるよう組み合わせます。通貨は円とバーツ（THB）を切り替えられます。端数処理で合計がずれる場合は、残差を単位ずつ振り分けて調整するので、小さい金額が大きな精算に化けることはありません。</p>
+<p class="hint default-medals" style="margin-bottom:0">ルール：<b>9番・18番はホールのポイントが2倍</b>です。メダル、バーディー、イーグル、ニアピン、消し、サオ（加点・減点とも）、砂がすべて2倍になります。上の点数欄は1倍時の基本点で、9番・18番では自動で2倍にして集計します。たとえば5人打ちのダイヤ（8点）は9番・18番では16点です。<b>ダイヤモンドは5人打ちのとき8点、通常（5人以外）は7点</b>で、人数に合わせて自動で切り替わります（上の点数欄にも自動で反映されます）。<b>プラチナは5人打ちのとき5点</b>で、5人打ちでは自動で5点に固定されます（9番・18番では10点）。バーディー・イーグルはスコアから自動判定します（バーディー3点・イーグル10点、イーグルはバーディーと重複しません）。同じメダルは1ホールにつき1人だけが付けられます。プラチナは5人打ちのときだけ使えます。打数を入力していないホールのポイントは精算に入りません。サオを宣言して1パットなら加点、3パット以上なら減点です。「3パット以上を自動減点」がオンの場合は宣言の有無に関係なく全員から1回だけ引きます。0・2パットは0点です。砂は、バンカーから1回で出して、ワンパットで決めたときに付ける3点です（条件を満たしたときに手入力で付けます。自動判定はしません）。砂はメダルとは別の独立した項目なので、メダルと重ねて付けられます。ニアピンは1ホール1人まで。キャリーオーバー「あり」では、パー3ホールでニアピン獲得者がいないと、そのニアピンの点数（3点）は山（プール）に積み上がって次のパー3ホールへ繰り越し、ニアピンが取れたら積み上がった山を全部受け取ります（最後まで残った分は流れます）。<b>消し</b>は、グリーン外から寄せワンでパーを取った人が、そのホールのニアピンを消すルールです（該当したら手入力で付けます）。パー3ホールで消しが付くと、そのホールのニアピン分（3点）は山に入らず消え、ニアピン獲得者がいてもそのホールの分は受け取れません。それより前に積み上がった山は、そのまま次のパー3へ持ち越します。消しを付けた人は、その時点でニアピンが積み上がっているホール数×1点を受け取ります（積み上がり2ホール目なら2点、4ホール目なら4点）。キャリーオーバー「なし」では消しは1点で、そのホールのニアピンは同じく消えます。パー3以外で付けた消しは通常どおりその場で付きます。パー3以外で付けたニアピンは通常の点数です。消しは1ホール1回までです（9番・18番では2倍）。<br>精算は「（自分の点数 − 平均点）× 人数 × 1点の金額」で計算します（全員と個別に差額精算するのと同じ総額になります）。支払いの受け渡しは最小回数になるよう組み合わせます。通貨は円とバーツ（THB）を切り替えられます。端数処理で合計がずれる場合は、残差を単位ずつ振り分けて調整するので、小さい金額が大きな精算に化けることはありません。</p>
 </div>
 
 <div class="card olym-only" id="olymCard"></div>
@@ -1653,7 +1655,7 @@ scores: [],
 hole: 0,
 yen: 100, roundUnit: 100, roundMode: "round", currency: "JPY",
 medalPts: {diamond:8, platinum:5, gold:4, silver:3, bronze:2, iron:1, sand:3, birdie:3, eagle:10, nearpin:3, keshi:1, sao:3},
-carryover: true, animalGame:false, goldIron:false,
+carryover: true, animalGame:false, goldIron:false, autoSao:false,
 dpCap: 36,
 dpHidden: [],
 ceremonyStep: null,
@@ -1910,9 +1912,17 @@ function animalSummary(pi,limit=18){
 }
 function updateAnimalSetting(){
   trioSetup();
+  $("autoSao").checked=state.autoSao;
+  $("autoSao").disabled=settingsLocked() || state.playMode==="comp";
   $("animalGame").checked=state.animalGame;
   $("animalGame").disabled=settingsLocked() || roundStarted();
 }
+$("autoSao").addEventListener("change",function(){
+  if(settingsLocked() || state.playMode==="comp"){updateAnimalSetting();return;}
+  state.autoSao=this.checked;
+  if(currentView==="input") renderInput();
+  renderBand();
+});
 $("animalGame").addEventListener("change",function(){
   if(settingsLocked() || roundStarted() || state.playMode==="comp"){updateAnimalSetting();return;}
   state.animalGame=this.checked;
@@ -2110,6 +2120,8 @@ return {npPerHole:npPer, khPerHole:khPer, npPts:npTot, holes:holes, leftover:poo
 /* Per-hole points from medal / birdie / eagle / sao. Holes without strokes score 0.
    Platinum counts only in 5-player play. Sao: 1 putt = +, 3+ putts = -, 0 putts
    (chip-in) and 2 putts = 0 (excluded). */
+function autoSaoEnabled(){return state.autoSao && state.playMode!=="comp";}
+function saoPenalty(sc){return sc.p>=3 && (autoSaoEnabled() || sc.sao);}
 function holeBreakdown(pi,h){
 var sc=state.scores[pi][h];
 var r={medal:0, auto:0, sao:0, sand:0, medalKey:null, isBirdie:false, isEagle:false};
@@ -2124,10 +2136,8 @@ if(sc.sd) r.sand=(state.medalPts.sand||0)*f;
 var d=sc.s-state.pars[h];
 if(d<=-2){ r.auto=(state.medalPts.eagle||0)*f; r.isEagle=true;}
 else if(d===-1){ r.auto=(state.medalPts.birdie||0)*f; r.isBirdie=true;}
-if(sc.sao){
-if(sc.p===1) r.sao=(state.medalPts.sao||0)*f;
-else if(sc.p!=null && sc.p>=3) r.sao=-(state.medalPts.sao||0)*f;
-}
+if(saoPenalty(sc)) r.sao=-(state.medalPts.sao||0)*f;
+else if(sc.sao && sc.p===1) r.sao=(state.medalPts.sao||0)*f;
 return r;
 }
 function olympicPoints(pi,limit=18,hidePrizes=false){
@@ -2146,7 +2156,7 @@ if(bd.medal<0)goldLoss+=bd.medal;
 if(bd.isEagle) eagle++; else if(bd.isBirdie) birdie++;
 if(sc.kh && !hidePrizes) keshi++;
 if(sc.sd) sand++;
-if(sc.sao){ if(sc.p===1) saoWin++; else if(sc.p!=null && sc.p>=3) saoLose++; }
+if(saoPenalty(sc)) saoLose++; else if(sc.sao && sc.p===1) saoWin++;
 }
 var pa=poolAlloc(limit,hidePrizes);
 var npPts=0, khPts=0;
@@ -3184,7 +3194,7 @@ var spOn = {nearpin: prizeMarked(pi,h,"np"), keshi: sc.kh, sao: sc.sao, sand: sc
 var spSmall = {
 nearpin: (state.medalPts.nearpin*fct)+'点'+((state.carryover && poolHole(h))? "＋繰越": "")+(fct===2?"（2倍）":""),
 keshi: (state.medalPts.keshi*fct)+'点'+(fct===2?"（2倍）":""),
-sao: "1パット+"+(state.medalPts.sao*fct)+"／3パット−"+(state.medalPts.sao*fct)+(fct===2?"（2倍）":""),
+sao: "1パット+"+(state.medalPts.sao*fct)+(autoSaoEnabled()?"／3パット以上は自動−":"／3パット以上−")+(state.medalPts.sao*fct)+(fct===2?"（2倍）":""),
 sand: (state.medalPts.sand*fct)+'点'+(fct===2?"（2倍）":"")
 };
 var spBtns = SPECIALS.filter(sp=>sp.key!=="nearpin" || state.playMode==="olympic").map(function(sp){
@@ -3202,7 +3212,9 @@ var autoRowHtml='<div class="medals olym-only"><div class="mlab">自動ポイン
 +'<span class="medal'+((sc.s!=null && sc.s-state.pars[h]<=-2)?" on-gold":"")+'" style="cursor:default">イーグル <small>'+(state.medalPts.eagle*fct)+'点'+(fct===2?"（2倍）":"")+'</small></span>'
 +'</div>'+autoHtml+'</div>';
 var saoHtml="";
-if(sc.sao){
+if(autoSaoEnabled() && saoPenalty(sc)){
+  saoHtml='<p class="sao-note lose" role="status">'+sc.p+'パット　'+(sc.s==null?'打数を入力すると自動で−'+(state.medalPts.sao*fct)+'点':'自動で−'+(-holeBreakdown(pi,h).sao)+'点')+'（サオ宣言不要）</p>';
+}else if(sc.sao){
 if(sc.p===1) saoHtml='<p class="sao-note win">サオ成功：1パットで +'+(state.medalPts.sao*fct)+'点</p>';
 else if(sc.p!=null && sc.p>=3) saoHtml='<p class="sao-note lose">サオ失敗：'+sc.p+'パットで −'+(state.medalPts.sao*fct)+'点</p>';
 else if(sc.p===2) saoHtml='<p class="sao-note">サオ：2パットで 0点</p>';
@@ -3220,9 +3232,10 @@ card.innerHTML =
 + '<div class="quick putt-quick">'
 + [0,1,2,3,4].map(function(v){ return '<button data-pi="'+pi+'" data-pq="'+v+'"'+(sc.p===v?' class="on"':'')+'>'+v+'パット</button>';}).join("")
 + '</div>'
++ (autoSaoEnabled() && saoPenalty(sc)?saoHtml:"")
 + '<div class="medals olym-only"><div class="mlab">🏅 '+(goldIron()?"金鉄ルール（遠い順）":"オリンピック（メダル）")+(fct===2?' ・このホールは2倍':"")+'</div><div class="medal-row">'+medalBtns+'</div>'+trioHint(sc,h)+'</div>'
 + autoRowHtml
-+ '<div class="medals olym-only"><div class="mlab">⭐ 特別ルール'+(fct===2?' ・このホールは2倍':"")+'</div><div class="medal-row">'+spBtns+'</div>'+saoHtml+'</div>'
++ '<div class="medals olym-only"><div class="mlab">⭐ 特別ルール'+(fct===2?' ・このホールは2倍':"")+'</div><div class="medal-row">'+spBtns+'</div>'+(autoSaoEnabled() && saoPenalty(sc)?'':saoHtml)+'</div>'
 + (state.playMode==="olympic"?prizeHelp():targetControl(pi,h));
 list.appendChild(card);
 });
@@ -3355,7 +3368,7 @@ html+='<td class="tot sub">'+fmtPts(medalHalf)+'点</td></tr>';
 // special row (birdie/eagle auto + nearpin/keshi/sao)
 var hasSp=false;
 for(var h7=from;h7<from+9;h7++){ var sx=state.scores[pi][h7];
-if(sx.s!=null && ((!hold && ((sx.np && eligibleMark(h7,"np"))||sx.kh))||sx.sao||sx.sd||(sx.s-state.pars[h7]<=-1))) hasSp=true;}
+if(sx.s!=null && ((!hold && ((sx.np && eligibleMark(h7,"np"))||sx.kh))||sx.sao||saoPenalty(sx)||sx.sd||(sx.s-state.pars[h7]<=-1))) hasSp=true;}
 if(hasSp){
 var spHalf=0; for(var hs=from;hs<from+9;hs++){ var bdH=holeBreakdown(pi,hs); spHalf+=bdH.auto+bdH.sao+bdH.sand+paCard.npPerHole[pi][hs]+paCard.khPerHole[pi][hs]; }
 html+='<tr class="olym-only"><td class="nm sub">特別</td>';
@@ -3363,7 +3376,7 @@ for(var h8=from;h8<from+9;h8++){ var sy=state.scores[pi][h8], sym="";
 if(sy.s!=null){ var dy=sy.s-state.pars[h8]; if(dy<=-2) sym+="イ"; else if(dy===-1) sym+="バ";
 if(!hold && eligibleMark(h8,"np") && sy.np) sym+="ニ";
 if(!hold && sy.kh) sym+="消";
-if(sy.sao) sym+="サ";
+if(saoPenalty(sy)) sym+="サ−"; else if(sy.sao) sym+="サ";
 if(sy.sd) sym+="砂"; }
 html+='<td class="sub">'+(sym||"–")+"</td>";}
 html+='<td class="tot sub">'+fmtPts(spHalf)+'点</td></tr>';
@@ -3785,7 +3798,7 @@ if(op.nearpinHoles>0) parts.push("ニアピン（"+fmtPts(op.nearpinPts)+"点）
 if(op.sand>0) parts.push("砂×"+op.sand);
 if(op.keshi>0) parts.push("消し×"+op.keshi);
 if(op.saoWin>0) parts.push("サオ成功×"+op.saoWin);
-if(op.saoLose>0) parts.push("サオ失敗×"+op.saoLose);
+if(op.saoLose>0) parts.push((autoSaoEnabled()?"3パット以上×":"サオ失敗×")+op.saoLose);
 if(animalEnabled()) parts.push(op.animal.label);
 return parts;
 }
@@ -3830,7 +3843,7 @@ function roundMoment(pi,olympic){
           else if(doubled) why=fmtPts(current/2)+"点×2";
         } else if(doubled) why=fmtPts(Math.abs(v)/2)+"点×2";
         else if(label==="バーディー" || label==="イーグル") why="パー"+state.pars[h]+"・"+row[h].s+"打";
-        if(label==="サオ") label+=v>0?"成功":"失敗";
+        if(label==="サオ") label=v>0?"サオ成功":autoSaoEnabled()?row[h].p+"パット減点":"サオ失敗";
         return [label,v,why];
       });
       return story((h+1)+"番", fmtPts(points)+"点の内訳", "",items);
@@ -4073,7 +4086,7 @@ if(bd.isEagle) items.push(bdExpr("イーグル", state.medalPts.eagle||0, f));
 else if(bd.isBirdie) items.push(bdExpr("バーディー", state.medalPts.birdie||0, f));
 if(bd.sand) items.push(bdExpr("砂", state.medalPts.sand||0, f));
 if(bd.sao>0) items.push(f===2? "サオ成功 +"+fmtPts(state.medalPts.sao||0)+"×2=+"+fmtPts(bd.sao)+"点" : "サオ成功 +"+fmtPts(bd.sao)+"点");
-else if(bd.sao<0) items.push(f===2? "サオ失敗 −"+fmtPts(state.medalPts.sao||0)+"×2=−"+fmtPts(-bd.sao)+"点" : "サオ失敗 −"+fmtPts(-bd.sao)+"点");
+else if(bd.sao<0) items.push((autoSaoEnabled()?sc.p+"パット 自動減点":"サオ失敗")+" −"+(f===2?fmtPts(state.medalPts.sao||0)+"×2=−":"")+fmtPts(-bd.sao)+"点");
 if(np>0){
 if(state.carryover && poolHole(h)) items.push("ニアピン（山から） "+fmtPts(np)+"点");
 else items.push(bdExpr("ニアピン", baseNP, f));
@@ -4168,7 +4181,7 @@ if(op.nearpinHoles>0) parts.push("ニアピン×"+op.nearpinHoles+"（"+fmtPts(o
 if(op.sand>0) parts.push("砂×"+op.sand);
 if(op.keshi>0) parts.push("消し×"+op.keshi);
 if(op.saoWin>0) parts.push("サオ成功×"+op.saoWin);
-if(op.saoLose>0) parts.push("サオ失敗×"+op.saoLose);
+if(op.saoLose>0) parts.push((autoSaoEnabled()?"3パット以上×":"サオ失敗×")+op.saoLose);
 if(animalEnabled()) parts.push(op.animal.label);
 var counts = parts.join(" ");
 var bal=st.bal[pi];
@@ -4473,7 +4486,7 @@ var MQTT_LIB_URLS = [
 var mqttClients = [];       // MQTTクライアント群（ブローカーごとに1つ、未接続の間も保持する）
 var mqttLibPromise = null;  // ライブラリ読み込みの Promise
 
-var SETTINGS_KEYS = ["date", "course", "title", "startTime", "method", "dpCap", "yen", "roundUnit", "roundMode", "currency", "carryover", "animalGame", "goldIron", "pars", "medalPts", "dpHidden", "playMode", "awardMask", "prizeMask"];
+var SETTINGS_KEYS = ["date", "course", "title", "startTime", "method", "dpCap", "yen", "roundUnit", "roundMode", "currency", "carryover", "animalGame", "goldIron", "autoSao", "pars", "medalPts", "dpHidden", "playMode", "awardMask", "prizeMask"];
 
 var settingsMeta = {ver: 0, by: "", at: 0, msg: ""}; // 現在のローカル設定の版数・変更者・時刻・内容メモ
 var pendingSettingsMsg = null; // 確定済みの設定変更の内容メモ（次の送信で settingsMsg に載せる）
@@ -4660,7 +4673,7 @@ function localPayload(){
     yen: state.yen, roundUnit: state.roundUnit, roundMode: state.roundMode,
     currency: state.currency,
     medalPts: JSON.parse(JSON.stringify(state.medalPts)),
-    carryover: state.carryover, animalGame:state.animalGame, goldIron:state.goldIron,
+    carryover: state.carryover, autoSao:state.autoSao, animalGame:state.animalGame, goldIron:state.goldIron,
     dpHidden: state.dpHidden.slice(),
     hostMC:state.hostMC,prizesOpen:state.prizesOpen===true,
     ceremony: (state.ceremonyStep == null ? null : state.ceremonyStep),
@@ -4755,6 +4768,7 @@ function sanitizePayload(p){
   out.medalPts = {};
   POINT_ITEMS.forEach(function(m){ out.medalPts[m.key] = Math.round(numInRange(mp[m.key], DEFAULT_MEDAL_PTS[m.key], 0, 30)); });
   out.carryover = (p.carryover !== false);
+  out.autoSao = p.autoSao === true;
   out.animalGame=p.animalGame===true; out.goldIron=p.goldIron===true && players.length===3;
   out.hostMC=p.hostMC===1?1:0;out.prizesOpen=p.prizesOpen===true;
   out.dpHidden = [];
@@ -4796,6 +4810,7 @@ function applyPayload(p){
     if($("scoreReview").open && (state.animalGame!==sp.animalGame || state.goldIron!==sp.goldIron || state.playMode!==sp.playMode)){
       $("scoreReview").close();$("reviewBody").replaceChildren();
     }
+    state.autoSao = sp.autoSao;
     state.carryover = sp.carryover; state.animalGame=sp.animalGame; state.goldIron=sp.goldIron;
     state.dpHidden = sp.dpHidden.slice();
     state.hostMC=sp.hostMC;state.prizesOpen=sp.prizesOpen;
@@ -4869,7 +4884,7 @@ function hasSettingsDirty(){
 function settingsMetaOf(p){
   return {ver: p.settingsVer || 0, by: p.settingsBy || "", at: p.settingsAt || 0, msg: p.settingsMsg || ""};
 }
-var SETTING_LABELS = {prizeMask:"対象ホール",goldIron:"金鉄ルール",animalGame:"アニマルゲーム", awardMask: "大会の賞", playMode: "遊び方", date: "日付", course: "コース名", title: "コンペ名", startTime: "スタート時刻", method: "順位の決め方", yen: "1点の金額", roundUnit: "端数単位", roundMode: "端数の丸め方", currency: "通貨", carryover: "キャリーオーバー", pars: "パー", medalPts: "メダル点数", dpHidden: "隠しホール", dpCap: "ダブルペリアのハンデ上限"};
+var SETTING_LABELS = {autoSao:"3パット以上の自動減点",prizeMask:"対象ホール",goldIron:"金鉄ルール",animalGame:"アニマルゲーム", awardMask: "大会の賞", playMode: "遊び方", date: "日付", course: "コース名", title: "コンペ名", startTime: "スタート時刻", method: "順位の決め方", yen: "1点の金額", roundUnit: "端数単位", roundMode: "端数の丸め方", currency: "通貨", carryover: "キャリーオーバー", pars: "パー", medalPts: "メダル点数", dpHidden: "隠しホール", dpCap: "ダブルペリアのハンデ上限"};
 function settingValueText(k, p){
   var v = p[k];
   if(k === "yen") return v + (p.currency === "THB" ? "バーツ" : "円");
@@ -4881,7 +4896,7 @@ function settingValueText(k, p){
   if(k==="prizeMask")return "ニアピン "+targetNumbers(p,"np")+" ／ ドラコン "+targetNumbers(p,"dk");
   if(k === "awardMask") return AWARD_NAMES.filter(function(a,i){ return normalizeAwards(v) & (1 << i); }).join("・") || "なし";
   if(k === "playMode") return v === "olympic" ? "オリンピック" : (v === "comp" ? "大会（コンペ）" : "両方");
-  if(k === "goldIron" || k === "animalGame" || k === "carryover") return v ? "あり" : "なし";
+  if(k === "autoSao" || k === "goldIron" || k === "animalGame" || k === "carryover") return v ? "あり" : "なし";
   if(k === "pars") return "合計" + v.reduce(function(a, b){ return a + b; }, 0);
   if(k === "dpHidden") return v.length + "ホール";
   if(k === "medalPts"){

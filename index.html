@@ -1117,6 +1117,15 @@ body.tourney #hostGroup:not([hidden]),body.tourney #pcPhoto:not([hidden]){displa
 #roundPrep{font-size:13px;font-weight:650;background:var(--green-soft);color:var(--ink);padding:9px 12px;border-radius:9px;margin:4px 0 10px}
 @media(prefers-color-scheme:dark){#teeGrid td:nth-child(4){color:#92c3ff}}
 @media(max-width:360px){.g-scroll{padding-inline:10px}.g-picks label,.g-actions .btn{font-size:13px}#teeBand span{padding:4px;font-size:11px}#teeBand b{font-size:16px}.par-keyrow span{padding:3px 5px;font-size:11px}}
+#teeBand span.selected-tee{outline:2px solid #ffce63;outline-offset:1px}
+#teeBand:has(.selected-tee){margin-block:10px}
+#teeBand span.selected-tee strong b{font-weight:950}
+#roundPrep button{margin-top:7px;display:block}
+#roomCard #windsorOptions[open]{padding:0 10px 10px;background:var(--surface2)}
+#roomCard #windsorOptions select{font-size:14px;min-width:0;padding-inline:5px}
+#roomCard #windsorOptions .row>div{min-width:0}
+#roomCard #windsorOptions .btn{width:100%}
+#nineNote{margin:8px 0 0}
 </style></head>
 <body>
 <script>
@@ -1235,6 +1244,17 @@ if(/^#r=/i.test(location.hash)) document.body.classList.add("joining");</script>
    <a id="courseSource" href="https://vintagegolfthai.com/hole/" target="_blank" rel="noopener noreferrer" hidden>公式コースガイド ↗</a>
   </div>
 </div>
+<details id="windsorOptions" class="setup-fold"><summary>ウィンザーパークのコース選択</summary>
+<div class="row">
+<div><label class="fl" for="presetOut">前半（OUT）</label><select id="presetOut"><option value="">選択してください</option><option value="A">Aコース（ラグーン）</option><option value="B">Bコース（パーム）</option><option value="C">Cコース（ガーデン）</option><option value="D">Dコース（レイクサイド）</option></select></div>
+<div><label class="fl" for="presetIn">後半（IN）</label><select id="presetIn"><option value="">選択してください</option><option value="A">Aコース（ラグーン）</option><option value="B">Bコース（パーム）</option><option value="C">Cコース（ガーデン）</option><option value="D">Dコース（レイクサイド）</option></select></div>
+</div>
+<div class="btn-row">
+<button class="btn small" id="btnParPreset" type="button">この順で18ホールを設定</button>
+</div>
+<p class="hint" id="nineNote">前半と後半を選ぶと、各ホールのパーと距離が反映されます。</p></details>
+<label class="fl" for="playTee">使用ティー</label>
+<select id="playTee"><option value="">指定なし</option><option value="white">ホワイト（白）</option><option value="blue">ブルー（青）</option></select>
 <label class="fl" for="inTitle">コンペ名（省略時は自動入力）</label><input type="text" id="inTitle" maxlength="80" placeholder="日付・時刻・ゴルフ場">
 <details class="setup-fold" id="prizePlan">
   <summary>ニアピン・ドラコンの対象ホール <span id="targetCount"></span></summary>
@@ -1385,15 +1405,7 @@ if(/^#r=/i.test(location.hash)) document.body.classList.add("joining");</script>
 <h2 class="sec" id="parSettings"><span class="no">3</span>各ホールのパー</h2>
 <div class="card">
 <p class="hint" style="margin-top:0">数字をタップすると 3→4→5 と切り替わります。コースに合わせて変更してください。</p>
-<details id="windsorOptions" class="setup-fold"><summary>ウィンザーパークのコース選択</summary>
-<div class="row">
-<div><label class="fl" for="presetOut">前半（OUT）</label><select id="presetOut"><option value="">選択してください</option><option value="A">Aコース（ラグーン）</option><option value="B">Bコース（パーム）</option><option value="C">Cコース（ガーデン）</option></select></div>
-<div><label class="fl" for="presetIn">後半（IN）</label><select id="presetIn"><option value="">選択してください</option><option value="A">Aコース（ラグーン）</option><option value="B">Bコース（パーム）</option><option value="C">Cコース（ガーデン）</option></select></div>
-</div>
-<div class="btn-row">
-<button class="btn small" id="btnParPreset" type="button">プリセットを適用</button>
-</div>
-<p class="hint">前半・後半のコースを選んで「プリセットを適用」を押すと、18ホールのパーを一括で設定します。Dコース（レイクサイド）はホール別パーが未確認のため入っていません。</p></details>
+
 <div style="font-weight:800;font-size:13px;color:var(--ink2);margin-bottom:4px">OUT（1〜9番）</div>
 <div class="par-keyrow"><span class="par-shade" data-par="3">PAR 3</span><span class="par-shade" data-par="4">PAR 4</span><span class="par-shade" data-par="5">PAR 5</span></div><div class="par-grid" id="parOut"></div>
 <div style="font-weight:800;font-size:13px;color:var(--ink2);margin:12px 0 4px">IN（10〜18番）</div>
@@ -1753,7 +1765,7 @@ scores: [],
 hole: 0,
 yen: 100, roundUnit: 100, roundMode: "round", currency: "JPY",
 medalPts: {diamond:8, platinum:5, gold:4, silver:3, bronze:2, iron:1, sand:3, birdie:3, eagle:10, nearpin:3, keshi:1, sao:3},
-teeData:null, carryover: true, animalGame:false, goldIron:false, autoSao:false,
+playTee:"", teeData:null, carryover: true, animalGame:false, goldIron:false, autoSao:false,
 dpCap: 36,
 dpHidden: [],
 ceremonyStep: null,
@@ -2125,6 +2137,7 @@ return "ラウンド開始後は設定がロックされています。「設定
 function refreshLockNotes(){
 updateAnimalSetting();
 var locked=settingsLocked();
+$("playTee").value=state.playTee; $("playTee").disabled=locked;
 $("editTees").disabled=locked;
 /* FIX11_20261204: 参加者端末ではロック理由の文言を切り替え、ラウンド情報の入力欄も無効化する */
 var pBlocked = (typeof isRoomAdmin === "function" && !isRoomAdmin());
@@ -3123,7 +3136,8 @@ function yardLabels(tees,h){
 function showYards(h,tees){
   $("teeBand").innerHTML=teeColours.map((key,i)=>{
     const y=tees[key][h];
-    return '<span>'+(i?"ブルー":"ホワイト")+'<strong class="tee-num">'+(y?'<b>'+y+'</b><small>yd</small>':'<b class="missing">未登録</b>')+'</strong></span>';
+    const focus=key===state.playTee;
+    return '<span class="'+(focus?"selected-tee":"")+'">'+(focus?teeName(key):i?"ブルー":"ホワイト")+'<strong class="tee-num">'+(y?'<b>'+y+'</b><small>yd</small>':'<b class="missing">未登録</b>')+'</strong></span>';
   }).join("");
 }
 function updateYardTotals(tees){
@@ -3144,7 +3158,7 @@ function openTees(edit){
   const tees=roundTees();
   editSignature=JSON.stringify([teeKey(),state.pars,tees]);
   $("teeHead").textContent=edit?"ティーの距離を設定":"ホール別の距離";
-  $("teeClub").textContent=(state.course||"コース未設定")+(edit?"　1〜999ヤード。未登録は空欄にしてください。":"　距離の単位はヤードです。");
+  $("teeClub").textContent=(state.course||"コース未設定")+(state.playTee?"　"+teeName(state.playTee):"")+(edit?"　1〜999ヤード。未登録は空欄にしてください。":"　距離の単位はヤードです。");
   $("teeSave").hidden=!edit;
   let html='<table><colgroup><col style="width:17%"><col style="width:17%"><col><col></colgroup><thead><tr><th>番</th><th>PAR</th><th>ホワイト</th><th>ブルー</th></tr></thead><tbody>';
   const sumRow=(label,n,par)=>'<tr class="g-sub"><th>'+label+'</th><th>'+par+'</th>'+teeColours.map(k=>'<th data-sum="'+n+'" data-col="'+k+'"></th>').join("")+'</tr>';
@@ -3207,6 +3221,16 @@ function confirmSetup(next,creating=false){
     field?.focus();field?.scrollIntoView({block:"center"});
     toast("日付、ゴルフ場、全員の名前を入力してください");return false;
   }
+  const selectedCourse=lookupCourse(state.course);
+  if(/^(?:windsor|ウ[ィイ]ンザー)/.test(courseKey(state.course)) &&
+      (!selectedCourse?.legs || $("presetOut").value!==selectedCourse.legs[0] || $("presetIn").value!==selectedCourse.legs[1])){
+    const o=$("presetOut").value,i=$("presetIn").value;
+    if(o && i && o!==i)applyParPreset();
+    else{
+      showView("setup");$("windsorOptions").open=true;$("windsorOptions").scrollIntoView({block:"center"});
+      toast("前半と後半に異なるコースを選択してください");return false;
+    }
+  }
   if(!creating && initialSignature()===confirmedSetup)return true;
   if($("readySheet").open)return false;
   const oly=state.playMode!=="comp",comp=state.playMode!=="olympic",tees=roundTees();
@@ -3216,6 +3240,7 @@ function confirmSetup(next,creating=false){
   $("readyDetails").innerHTML=
     line("開催",state.date+"　"+(state.startTime||"時刻未設定"))+
     line("コース",state.course+"　PAR "+parTotal())+
+    (state.playTee?line("使用ティー",teeName(state.playTee)):"")+
     line("距離",["ホワイト","ブルー"].map((t,i)=>{const d=teeSum(tees[teeColours[i]]);return t+" "+(d==="—"?"—":d+" yd")}).join(" ／ "))+
     line(state.players.length+"名",state.players.map(p=>p.name+(comp&&state.method==="hdcp"?" (HC "+p.hdcp+")":"")).join("、"))+
     line("競技",mode)+(comp?line("順位",hd)+line("ニアピン",targetNumbers(state,"np"))+line("ドラコン",targetNumbers(state,"dk")):"")+
@@ -3280,10 +3305,12 @@ function lookupCourse(name){
      /^(?:ザ)?(?:ヴィ|ビ)ンテージ(?:ゴルフ)?(?:クラブ|gc|cc)?(?:タイ|バンコク)?$/.test(key)){
     return {name:"The Vintage Club",pars:vintagePars,official:true,white:vintageWhite,source:"https://vintagegolfthai.com/hole/"};
   }
-  const w=key.match(/^(?:windsorpark(?:andgolfclub|&golfclub|golfclub|gc|cc)?|ウィンザーパーク|ウインザーパーク)([abc])([abc])$/);
+  const w=key.match(/^(?:windsor(?:park)?(?:andgolfclub|&golfclub|golfclub|gc|cc)?|ウ[ィイ]ンザー(?:パーク)?)([abcd])([abcd])$/);
   if(w && typeof WINDSOR_NINES!=="undefined"){
     const a=w[1].toUpperCase(),b=w[2].toUpperCase();
-    return {name:"ウィンザーパーク "+a+"-"+b,pars:[...WINDSOR_NINES[a].pars,...WINDSOR_NINES[b].pars]};
+    const join=key=>WINDSOR_NINES[a][key].concat(WINDSOR_NINES[b][key]);
+    return {name:"ウィンザーパーク "+a+"-"+b,legs:[a,b],official:true,
+      source:"https://www.windsorgolf.co.th/en/home/scorecard.html",pars:join("pars"),white:join("white"),blue:join("blue")};
   }
   const saved=courseBook().find(c=>courseKey(c.name)===key);
   return saved?{name:saved.name,pars:saved.pars,custom:true}:null;
@@ -3302,7 +3329,7 @@ function describeCourse(){
   const name=state.course.trim(),course=lookupCourse(name);
   const match=course && samePars(state.pars,course.pars);
   const locked=roundStarted() || settingsLocked();
-  const windsor=/^(?:windsorpark|ウ[ィイ]ンザーパーク)/.test(courseKey(name));
+  const windsor=/^(?:windsor|ウ[ィイ]ンザー)/.test(courseKey(name));
   $("courseInfo").dataset.matched=match?"yes":"no";
   $("courseStatus").textContent=match?
     (course.custom?"端末の登録パー":course.name)+"　OUT "+parHalf(0)+" ／ IN "+parHalf(9)+"　計 "+parTotal():
@@ -3314,12 +3341,17 @@ function describeCourse(){
   $("courseSource").hidden=!course?.official;
   if(course?.source)$("courseSource").href=course.source;
   $("editTees").disabled=settingsLocked();
-  if(name){
+  if(name && (!windsor || course)){
     const tees=roundTees(), distance=(v)=>v==="—"?"未登録あり":v+" yd";
     $("courseStatus").textContent+="　白 "+distance(teeSum(tees.white))+" ／ 青 "+distance(teeSum(tees.blue));
   }
   $("saveCourse").hidden=!name || !!(course && !course.custom) || !!match;
   $("windsorOptions").hidden=!!name && !windsor;
+  if(course?.legs){
+    [$("presetOut").value,$("presetIn").value]=course.legs;
+  }
+  if(windsor && !course && !locked)$("windsorOptions").open=true;
+  if(windsor)updateNineNote();
 }
 function linkCourse(){
   if(!isRoomAdmin())return;
@@ -3332,7 +3364,7 @@ function linkCourse(){
 function initCourseBook(){
   function fillList(){
     const choices=[lotusCourse.name,"The Vintage Club",...courseBook().map(c=>c.name),"ウィンザーパーク"];
-    for(const a of "ABC")for(const b of "ABC")if(a!==b)choices.push("ウィンザーパーク "+a+"-"+b);
+    for(const a of "ABCD")for(const b of "ABCD")if(a!==b)choices.push("ウィンザーパーク "+a+"-"+b);
     $("courseChoices").replaceChildren(...choices.map(name=>new Option(name,name)));
   }
   fillList();
@@ -3340,8 +3372,8 @@ function initCourseBook(){
   $("useCourse").onclick=linkCourse;
   $("goPars").onclick=()=>{
     if(!isRoomAdmin())return;
-    if(/^(?:windsorpark|ウ[ィイ]ンザーパーク)/.test(courseKey(state.course)) && !lookupCourse(state.course))$("windsorOptions").open=true;
-    $("parSettings").scrollIntoView({block:"start"});
+    if(/^(?:windsor|ウ[ィイ]ンザー)/.test(courseKey(state.course)) && !lookupCourse(state.course))$("windsorOptions").open=true;
+    ($("windsorOptions").open && !$("windsorOptions").hidden ? $("windsorOptions") : $("parSettings")).scrollIntoView({block:"start"});
   };
   $("saveCourse").onclick=()=>{
     const name=state.course.trim(),known=lookupCourse(name);
@@ -3448,7 +3480,8 @@ nav.appendChild(b);
 }
 var h=state.hole;
 var fct=holeFactor(h);
-$("holeTitle").textContent = (h+1)+"番ホール";
+const legs=lookupCourse(state.course)?.legs;
+$("holeTitle").textContent = legs ? (h+1)+"番 · "+legs[h<9?0:1]+(h%9+1) : (h+1)+"番ホール";
 $("holePar").classList.add("par-shade");
 $("holePar").dataset.par=state.pars[h];
 $("holePar").textContent="PAR "+state.pars[h]+(h<9?" · OUT":" · IN");
@@ -4743,7 +4776,7 @@ $("btnSaveJson").addEventListener("click", function(){
 if(!isRoomAdmin())return;
 var data={app:"golf-olympic", format:2, savedAt:new Date().toISOString(),
 playMode:state.playMode, awardMask:normalizeAwards(state.awardMask), prizeMask:targetMask(state.prizeMask), date:state.date, course:state.course, title:state.title, startTime:state.startTime,
-method:state.method, dpCap:state.dpCap, pars:state.pars.slice(), teeData:roundTees(), autoSao:state.autoSao,
+method:state.method, dpCap:state.dpCap, pars:state.pars.slice(), playTee:state.playTee, teeData:roundTees(), autoSao:state.autoSao,
 players:JSON.parse(JSON.stringify(state.players)), scores:JSON.parse(JSON.stringify(state.scores)),
 yen:state.yen, currency:state.currency, roundUnit:state.roundUnit, roundMode:state.roundMode,
 medalPts:JSON.parse(JSON.stringify(state.medalPts)), carryover:state.carryover, animalGame:state.animalGame, goldIron:state.goldIron};
@@ -4778,7 +4811,7 @@ var MQTT_LIB_URLS = [
 var mqttClients = [];       // MQTTクライアント群（ブローカーごとに1つ、未接続の間も保持する）
 var mqttLibPromise = null;  // ライブラリ読み込みの Promise
 
-var SETTINGS_KEYS = ["date", "course", "title", "startTime", "method", "dpCap", "yen", "roundUnit", "roundMode", "currency", "carryover", "animalGame", "goldIron", "autoSao", "teeData", "pars", "medalPts", "dpHidden", "playMode", "awardMask", "prizeMask"];
+var SETTINGS_KEYS = ["date", "course", "title", "startTime", "method", "dpCap", "yen", "roundUnit", "roundMode", "currency", "carryover", "animalGame", "goldIron", "autoSao", "playTee", "teeData", "pars", "medalPts", "dpHidden", "playMode", "awardMask", "prizeMask"];
 
 var settingsMeta = {ver: 0, by: "", at: 0, msg: ""}; // 現在のローカル設定の版数・変更者・時刻・内容メモ
 var pendingSettingsMsg = null; // 確定済みの設定変更の内容メモ（次の送信で settingsMsg に載せる）
@@ -4965,7 +4998,7 @@ function localPayload(){
     yen: state.yen, roundUnit: state.roundUnit, roundMode: state.roundMode,
     currency: state.currency,
     medalPts: JSON.parse(JSON.stringify(state.medalPts)),
-    teeData:state.teeData, carryover: state.carryover, autoSao:state.autoSao, animalGame:state.animalGame, goldIron:state.goldIron,
+    playTee:state.playTee, teeData:state.teeData, carryover: state.carryover, autoSao:state.autoSao, animalGame:state.animalGame, goldIron:state.goldIron,
     dpHidden: state.dpHidden.slice(),
     hostMC:state.hostMC,prizesOpen:state.prizesOpen===true,
     ceremony: (state.ceremonyStep == null ? null : state.ceremonyStep),
@@ -5060,6 +5093,7 @@ function sanitizePayload(p){
   out.medalPts = {};
   POINT_ITEMS.forEach(function(m){ out.medalPts[m.key] = Math.round(numInRange(mp[m.key], DEFAULT_MEDAL_PTS[m.key], 0, 30)); });
   out.carryover = (p.carryover !== false);
+  out.playTee=teeColours.includes(p.playTee)?p.playTee:"";
   out.teeData=cleanTees(p.teeData);
   out.autoSao = p.autoSao === true;
   out.animalGame=p.animalGame===true; out.goldIron=p.goldIron===true && players.length===3;
@@ -5103,6 +5137,7 @@ function applyPayload(p){
     if($("scoreReview").open && (state.animalGame!==sp.animalGame || state.goldIron!==sp.goldIron || state.playMode!==sp.playMode)){
       $("scoreReview").close();$("reviewBody").replaceChildren();
     }
+    state.playTee=sp.playTee;
     state.teeData=sp.teeData;
     state.autoSao = sp.autoSao;
     state.carryover = sp.carryover; state.animalGame=sp.animalGame; state.goldIron=sp.goldIron;
@@ -5178,9 +5213,10 @@ function hasSettingsDirty(){
 function settingsMetaOf(p){
   return {ver: p.settingsVer || 0, by: p.settingsBy || "", at: p.settingsAt || 0, msg: p.settingsMsg || ""};
 }
-var SETTING_LABELS = {teeData:"ティーの距離",autoSao:"3パット以上の自動減点",prizeMask:"対象ホール",goldIron:"金鉄ルール",animalGame:"アニマルゲーム", awardMask: "大会の賞", playMode: "遊び方", date: "日付", course: "コース名", title: "コンペ名", startTime: "スタート時刻", method: "順位の決め方", yen: "1点の金額", roundUnit: "端数単位", roundMode: "端数の丸め方", currency: "通貨", carryover: "キャリーオーバー", pars: "パー", medalPts: "メダル点数", dpHidden: "隠しホール", dpCap: "ダブルペリアのハンデ上限"};
+var SETTING_LABELS = {playTee:"使用ティー",teeData:"ティーの距離",autoSao:"3パット以上の自動減点",prizeMask:"対象ホール",goldIron:"金鉄ルール",animalGame:"アニマルゲーム", awardMask: "大会の賞", playMode: "遊び方", date: "日付", course: "コース名", title: "コンペ名", startTime: "スタート時刻", method: "順位の決め方", yen: "1点の金額", roundUnit: "端数単位", roundMode: "端数の丸め方", currency: "通貨", carryover: "キャリーオーバー", pars: "パー", medalPts: "メダル点数", dpHidden: "隠しホール", dpCap: "ダブルペリアのハンデ上限"};
 function settingValueText(k, p){
   var v = p[k];
+  if(k==="playTee")return teeName(v);
   if(k==="teeData")return v?"白 "+teeSum(v.white)+" ／ 青 "+teeSum(v.blue)+" yd":"コース標準";
   if(k === "yen") return v + (p.currency === "THB" ? "バーツ" : "円");
   if(k === "roundUnit") return v + (p.currency === "THB" ? "バーツ" : "円") + "単位";
@@ -5616,6 +5652,7 @@ function refreshJoinUI(){
   if(d) parts.push(d);
   if(state.startTime) parts.push(state.startTime);
   if(state.course) parts.push(state.course);
+  if(state.playTee)parts.push(teeName(state.playTee));
   $("joinSub").textContent = parts.join("　");
   if(participantDemo){
     $("joinPick").querySelector("label").textContent="プレーヤーを選んでください";
@@ -5934,6 +5971,7 @@ $("emailInvite").addEventListener("click",function(){
     ...(state.date?["開催日　"+state.date.replace(/-/g,"/")]:[]),
     ...(state.startTime?["スタート　"+state.startTime]:[]),
     ...(state.course?["ゴルフ場　"+state.course]:[]),
+    ...(state.playTee?["使用ティー　"+teeName(state.playTee)]:[]),
     "","下の参加リンクを開き、ご自分の名前を選んでください。",url,"",
     "アプリのインストールは不要です。参加者以外への転送はお控えください。"
   ].join("\r\n");
@@ -6018,10 +6056,26 @@ function finalizeSettingsChange(){
 setInterval(refreshSettingsButtons, 1000);
 
 /* ---------- コースプリセット（ウィンザーパーク） ---------- */
+// https://www.windsorgolf.co.th/en/home/course_a.html through course_d.html
+// D uses the nine published hole distances (white 3,150), not the page heading.
 var WINDSOR_NINES = {
-  A: {name: "Aコース（ラグーン）", pars: [4,4,4,5,3,5,3,4,4]},
-  B: {name: "Bコース（パーム）", pars: [4,4,3,5,3,4,5,4,4]},
-  C: {name: "Cコース（ガーデン）", pars: [4,4,3,4,5,4,4,3,5]}
+  A: {name:"Aコース（ラグーン）",pars:[4, 4, 4, 5, 3, 5, 3, 4, 4],white:[390, 380, 331, 482, 191, 518, 147, 373, 378],blue:[418, 390, 377, 514, 218, 548, 168, 388, 410]},
+  B: {name:"Bコース（パーム）",pars:[4, 4, 3, 5, 3, 4, 5, 4, 4],white:[415, 387, 143, 505, 159, 364, 504, 353, 406],blue:[436, 416, 167, 531, 189, 402, 532, 371, 429]},
+  C: {name:"Cコース（ガーデン）",pars:[4, 4, 3, 4, 5, 4, 4, 3, 5],white:[370, 321, 163, 385, 540, 430, 345, 158, 496],blue:[403, 359, 201, 414, 566, 467, 367, 196, 524]},
+  D: {name:"Dコース（レイクサイド）",pars:[4, 4, 5, 3, 4, 4, 5, 3, 4],white:[411, 321, 516, 206, 386, 364, 497, 155, 294],blue:[442, 348, 548, 225, 417, 391, 523, 177, 313]}
+};
+function teeName(v){return v==="white"?"白ティー":v==="blue"?"青ティー":"指定なし";}
+function updateNineNote(){
+  const a=$("presetOut").value,b=$("presetIn").value;
+  if(!WINDSOR_NINES || !a || !b){$("nineNote").textContent="前半と後半を選んでください。";return;}
+  const tee=state.playTee||"white";
+  const yd=k=>teeSum(WINDSOR_NINES[k][tee],0,9);
+  $("nineNote").textContent=teeName(tee)+"　"+a+" "+yd(a)+" yd ＋ "+b+" "+yd(b)+" yd";
+}
+$("presetIn").onchange=$("presetOut").onchange=updateNineNote;
+$("playTee").onchange=function(){
+  if(settingsLocked() || !isRoomAdmin()){this.value=state.playTee;return;}
+  state.playTee=this.value;updateNineNote();renderBand();
 };
 function applyParPreset(){
   if(!isRoomAdmin()){ toast("このルームでは、設定の変更は管理者のみ可能です"); return; } /* FIX11_20261204 */
@@ -6029,6 +6083,7 @@ function applyParPreset(){
   var o = outSel ? outSel.value : "", i = inSel ? inSel.value : "";
   if($("windsorOptions").hidden)return;
   if(!o || !i){ toast("前半と後半のコースを選んでください"); return; }
+  if(o===i){toast("異なるコースを選んでください");return;}
   var newPars = WINDSOR_NINES[o].pars.concat(WINDSOR_NINES[i].pars);
   function doApply(){
     state.course = "ウィンザーパーク " + o + "-" + i;
@@ -6097,6 +6152,16 @@ function canReplacePlayers(){
 function updatePrep(){
   const names=state.players.map(p=>p.name);
   $("roundPrep").hidden=!!roomId || roundStarted();
+  const legs=lookupCourse(state.course)?.legs;
+  const pendingWindsor=/^(?:windsor|ウ[ィイ]ンザー)/.test(courseKey(state.course)) && !legs;
+  $("roundPrep").textContent=(state.playTee?teeName(state.playTee)+"でプレー　":"")+
+    (pendingWindsor?"前半と後半のコースを選択してください。":"開始前に競技・参加者・コース・精算方法を確認して確定します。");
+  if(pendingWindsor){
+    const jump=document.createElement("button");
+    jump.type="button";jump.textContent="コースを選ぶ ↓";jump.className="btn small";
+    jump.onclick=()=>{$("windsorOptions").open=true;$("windsorOptions").scrollIntoView({block:"center"});};
+    $("roundPrep").appendChild(jump);
+  }
   $("btnStart").textContent=roomId||roundStarted()?"スコア入力へ →":"設定を確認して入力へ →";
   $("rosterCount").textContent=names.length+"名";
   $("namesPreview").textContent=names.slice(0,5).join("、")+(names.length>5?"　ほか"+(names.length-5)+"名":"");
@@ -6525,6 +6590,16 @@ function pairReceive(msg,mirror=false){
 }
 
 initPhotos();initTargets();initCourseBook();
+if(!projectMode && !participantDemo && !pairRole && !location.hash && !sampleParams.has("demo") && sampleParams.get("course")==="windsor"){
+  const d=sampleParams.get("date")||"",t=sampleParams.get("tee");
+  if(/^\d{4}-\d{2}-\d{2}$/.test(d)){
+    $("inDate").value=d;
+    if($("inDate").value)state.date=d;else $("inDate").value=state.date;
+  }
+  state.playTee=teeColours.includes(t)?t:"";
+  state.course=$("inCourse").value="ウィンザーパーク";
+  refreshAutoTitle();renderBand();renderPars();
+}
 if(pairRole)pairInit();
 else if(participantDemo){$("sampleIntro").hidden=false;startParticipantSample()}
 else renderRoomUI();

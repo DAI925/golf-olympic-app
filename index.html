@@ -3105,6 +3105,11 @@ const lotusCourse={name:"Lotus Valley Golf Resort",official:true,
  pars:[4,5,3,4,4,4,5,3,4,4,5,3,4,4,4,4,3,5],
  white:[342,499,138,333,262,392,555,139,362,307,459,175,430,316,350,378,200,510],
  blue:[367,512,158,352,285,412,560,172,386,328,477,186,456,332,373,392,216,563]};
+const siamOldCourse={name:"Siam Country Club Old Course",official:true,
+ source:"https://siamcountryclub.com/wp-content/uploads/2025/12/score_card_old_course.jpg",
+ pars:[5,4,4,3,4,4,5,3,4,5,4,3,4,4,4,3,4,5],
+ white:[481,274,381,157,364,350,458,168,330,501,386,154,293,377,374,186,341,426],
+ blue:[502,329,410,170,374,381,512,191,392,529,427,161,316,382,389,212,370,455]};
 const vintageWhite=[320,109,359,475,334,382,492,140,330,470,149,489,283,310,347,132,359,385];
 const teeColours=["white","blue"];
 function cleanTees(obj){
@@ -3299,6 +3304,8 @@ function courseBook(){
 function lookupCourse(name){
   const key=courseKey(name);
   if(!key)return null;
+  if(/^siam(?:countryclub|cc)?old(?:course)?$/.test(key)||
+     /^サイアム(?:カントリークラブ|カントリー|cc)?オールド(?:コース)?$/.test(key))return siamOldCourse;
   if(/^(?:the)?lotusvalley(?:golf)?(?:resort|club|gc|cc)?(?:thailand|thai|bangkok)?$/.test(key)||
      /^ロータス(?:バ|ヴァ)レ[ーイ](?:ゴルフ)?(?:リゾート|クラブ|gc|cc)?(?:タイ)?$/.test(key))return lotusCourse;
   if(/^(?:the)?vintage(?:golf)?(?:club|gc|cc)?(?:bangkok|thailand|thai)?$/.test(key) ||
@@ -3363,7 +3370,7 @@ function linkCourse(){
 }
 function initCourseBook(){
   function fillList(){
-    const choices=[lotusCourse.name,"The Vintage Club",...courseBook().map(c=>c.name),"ウィンザーパーク"];
+    const choices=[siamOldCourse.name,lotusCourse.name,"The Vintage Club",...courseBook().map(c=>c.name),"ウィンザーパーク"];
     for(const a of "ABCD")for(const b of "ABCD")if(a!==b)choices.push("ウィンザーパーク "+a+"-"+b);
     $("courseChoices").replaceChildren(...choices.map(name=>new Option(name,name)));
   }

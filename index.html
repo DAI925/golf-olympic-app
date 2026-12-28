@@ -1073,7 +1073,10 @@ body.tourney #hostGroup:not([hidden]),body.tourney #pcPhoto:not([hidden]){displa
 .par-keyrow button{margin-left:auto;padding:6px 0;border:none;background:none;color:var(--green);font-weight:800;font-size:14px;text-decoration:underline;text-underline-offset:3px}
 #teeBand{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:7px 0}
 #teeBand span{display:flex;justify-content:space-between;align-items:center;gap:3px;padding:4px 9px;font-size:12px;border-radius:8px;background:#fff;color:#20372f;font-weight:700;border:1px solid #d9e1df}
-#teeBand span+span{color:white;background:#195fb4;border-color:#86bdf8}
+#teeBand:empty,#readTees[hidden]{display:none}
+#teeBand span:only-child{grid-column:1/-1;justify-content:center;gap:14px;font-size:15px}
+#teeBand span:only-child b{font-size:22px}
+#teeBand span[data-tee="blue"]{color:white;background:#195fb4;border-color:#86bdf8}
 #teeBand b{font-size:19px;letter-spacing:.01em;font-variant-numeric:tabular-nums}
 #teeBand small{font-size:11px;margin-left:3px}
 #teeBand .missing{font-size:13px}
@@ -1104,16 +1107,16 @@ body.tourney #hostGroup:not([hidden]),body.tourney #pcPhoto:not([hidden]){displa
 #teeGrid table{width:100%;border-collapse:collapse;font-size:15px;text-align:center;table-layout:fixed}
 #teeGrid :is(td,th){text-align:center;padding:5px 2px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
 #teeGrid thead th{background:#164c3d;color:#fff;font-size:13px;position:sticky;top:-18px;z-index:1}
-#teeGrid thead th:nth-child(3){background:#fff;color:#163c32;box-shadow:inset 0 0 0 1px #b9c9c4}
-#teeGrid thead th:nth-child(4){background:#1760bb}
+#teeGrid thead th[data-tee="white"]{background:#fff;color:#163c32;box-shadow:inset 0 0 0 1px #b9c9c4}
+#teeGrid thead th[data-tee="blue"]{background:#1760bb}
 #teeGrid tbody tr:nth-child(even){background:var(--surface2)}
 #teeGrid .g-sub th{font-size:14px;background:var(--green-soft);color:var(--green)}
 #teeGrid input{font-size:16px;padding:6px 1px;text-align:center;border-radius:7px}
-#teeGrid td:nth-child(4){color:#195fbd;font-weight:800}
+#teeGrid td[data-tee="blue"]{color:#195fbd;font-weight:800}
 #teeGrid .g-now{outline:2px solid var(--green);outline-offset:-2px}
 #teeGrid .g-par{min-width:32px}
 #roundPrep{font-size:13px;font-weight:650;background:var(--green-soft);color:var(--ink);padding:9px 12px;border-radius:9px;margin:4px 0 10px}
-@media(prefers-color-scheme:dark){#teeGrid td:nth-child(4){color:#92c3ff}}
+@media(prefers-color-scheme:dark){#teeGrid td[data-tee="blue"]{color:#92c3ff}}
 @media(max-width:360px){.g-scroll{padding-inline:10px}.g-picks label,.g-actions .btn{font-size:13px}#teeBand span{padding:4px;font-size:11px}#teeBand b{font-size:16px}.par-keyrow span{padding:3px 5px;font-size:11px}}
 #teeBand span.selected-tee{outline:2px solid #ffce63;outline-offset:1px}
 #teeBand:has(.selected-tee){margin-block:10px}
@@ -1252,7 +1255,7 @@ if(/^#r=/i.test(location.hash)) document.body.classList.add("joining");</script>
 </div>
 <p class="hint" id="nineNote">前半と後半を選ぶと、各ホールのパーと距離が反映されます。</p></details>
 <label class="fl" for="playTee">使用ティー</label>
-<select id="playTee"><option value="">指定なし</option><option value="white">ホワイト（白）</option><option value="blue">ブルー（青）</option></select>
+<select id="playTee"><option value="">指定なし（参加者には距離を非表示）</option><option value="white">ホワイト（白）</option><option value="blue">ブルー（青）</option></select>
 <label class="fl" for="inTitle">コンペ名（省略時は自動入力）</label><input type="text" id="inTitle" maxlength="80" placeholder="日付・時刻・ゴルフ場">
 <details class="setup-fold" id="prizePlan">
   <summary>ニアピン・ドラコンの対象ホール <span id="targetCount"></span></summary>
@@ -3129,14 +3132,21 @@ function teeSum(row,start=0,end=18){
   const a=row.slice(start,end);
   return a.every(Number.isInteger)?a.reduce((s,v)=>s+v,0).toLocaleString("en-US"):"—";
 }
+function visibleTees(){
+  if(isRoomAdmin())return teeColours;
+  return teeColours.includes(state.playTee)?[state.playTee]:[];
+}
+function teeLabel(key){return key==="blue"?"ブルー":"ホワイト"}
 function yardLabels(tees,h){
-  return teeColours.map((key,i)=>(i?"ブルー":"ホワイト")+" "+(tees[key][h]?tees[key][h]+"ヤード":"未登録")).join("、");
+  return visibleTees().map(key=>teeLabel(key)+" "+(tees[key][h]?tees[key][h]+"ヤード":"未登録")).join("、");
 }
 function showYards(h,tees){
-  $("teeBand").innerHTML=teeColours.map((key,i)=>{
+  const columns=visibleTees();
+  $("readTees").hidden=!columns.length;
+  $("teeBand").innerHTML=columns.map(key=>{
     const y=tees[key][h];
     const focus=key===state.playTee;
-    return '<span class="'+(focus?"selected-tee":"")+'">'+(focus?teeName(key):i?"ブルー":"ホワイト")+'<strong class="tee-num">'+(y?'<b>'+y+'</b><small>yd</small>':'<b class="missing">未登録</b>')+'</strong></span>';
+    return '<span data-tee="'+key+'" class="'+(focus?"selected-tee":"")+'">'+(focus?teeName(key):teeLabel(key))+'<strong class="tee-num">'+(y?'<b>'+y+'</b><small>yd</small>':'<b class="missing">未登録</b>')+'</strong></span>';
   }).join("");
 }
 function updateYardTotals(tees){
@@ -3154,24 +3164,33 @@ let editSignature="";
 function openTees(edit){
   if(edit && (!isRoomAdmin()||settingsLocked())){toast(settingsLockToast());return;}
   if(edit && !teeKey()){$("inCourse").focus();toast("先にゴルフ場名を入力してください");return;}
+  const columns=visibleTees();
+  if(!columns.length){
+    $("teeSheet").close();
+    $("teeGrid").replaceChildren();
+    return;
+  }
   const tees=roundTees();
   editSignature=JSON.stringify([teeKey(),state.pars,tees]);
   $("teeHead").textContent=edit?"ティーの距離を設定":"ホール別の距離";
   $("teeClub").textContent=(state.course||"コース未設定")+(state.playTee?"　"+teeName(state.playTee):"")+(edit?"　1〜999ヤード。未登録は空欄にしてください。":"　距離の単位はヤードです。");
   $("teeSave").hidden=!edit;
-  let html='<table><colgroup><col style="width:17%"><col style="width:17%"><col><col></colgroup><thead><tr><th>番</th><th>PAR</th><th>ホワイト</th><th>ブルー</th></tr></thead><tbody>';
-  const sumRow=(label,n,par)=>'<tr class="g-sub"><th>'+label+'</th><th>'+par+'</th>'+teeColours.map(k=>'<th data-sum="'+n+'" data-col="'+k+'"></th>').join("")+'</tr>';
+  let html='<table><colgroup><col style="width:17%"><col style="width:17%">'+
+    '<col>'.repeat(columns.length)+'</colgroup><thead><tr><th>番</th><th>PAR</th>'+
+    columns.map(k=>'<th data-tee="'+k+'">'+teeLabel(k)+'</th>').join("")+'</tr></thead><tbody>';
+  const sumRow=(label,n,par)=>'<tr class="g-sub"><th>'+label+'</th><th>'+par+'</th>'+columns.map(k=>'<th data-sum="'+n+'" data-col="'+k+'"></th>').join("")+'</tr>';
   state.pars.forEach((par,h)=>{
     html+='<tr'+(!edit&&h===state.hole?' class="g-now"':'')+'><th scope="row">'+(h+1)+'</th><td><span class="par-shade g-par" data-par="'+par+'">'+par+'</span></td>';
-    teeColours.forEach((k,i)=>{
+    columns.forEach(k=>{
       const value=tees[k][h];
-      html+='<td>'+(edit?'<input type="number" min="1" max="999" step="1" inputmode="numeric" data-col="'+k+'" aria-label="'+(h+1)+'番 '+(i?"ブルー":"ホワイト")+'のヤード" value="'+(value??"")+'">':value??"—")+'</td>';
+      html+='<td data-tee="'+k+'">'+(edit?'<input type="number" min="1" max="999" step="1" inputmode="numeric" data-col="'+k+'" aria-label="'+(h+1)+'番 '+teeLabel(k)+'のヤード" value="'+(value??"")+'">':value??"—")+'</td>';
     });
     html+='</tr>';
     if(h===8||h===17)html+=sumRow(h===8?"OUT":"IN",h===8?0:1,parHalf(h-8));
   });
   $("teeGrid").innerHTML=html+sumRow("計",2,parTotal())+'</tbody></table>';
   updateYardTotals(tees);
+  if($("teeSheet").open)return;
   $("teeSheet").showModal();
   $("teeSheet").querySelector(".g-scroll").scrollTop=0;
 }
@@ -3668,9 +3687,9 @@ html+='<tr><td class="nm">パー</td>';
 for(var h2=from;h2<from+9;h2++) html+='<td class="par-shade" data-par="'+state.pars[h2]+'">'+state.pars[h2]+'</td>';
 html+='<td class="tot">'+parHalf(from)+'</td></tr>';
 const tees=roundTees();
-teeColours.forEach((k,i)=>{
+visibleTees().forEach(k=>{
   const row=tees[k];
-  html+='<tr><td class="nm">'+(i?"青":"白")+' (yd)</td>'+row.slice(from,from+9).map(v=>'<td>'+(v??"—")+'</td>').join("")+'<td class="tot">'+teeSum(row,from,from+9)+'</td></tr>';
+  html+='<tr><td class="nm">'+(k==="blue"?"青":"白")+' (yd)</td>'+row.slice(from,from+9).map(v=>'<td>'+(v??"—")+'</td>').join("")+'<td class="tot">'+teeSum(row,from,from+9)+'</td></tr>';
 });
 state.players.forEach(function(p,pi){
 var t=playerTotals(pi); var halfTot = from===0? t.out: t.inn; var halfN = from===0? t.outN: t.innN;
@@ -5146,6 +5165,7 @@ function applyPayload(p){
     state.dpHidden = sp.dpHidden.slice();
     state.hostMC=sp.hostMC;state.prizesOpen=sp.prizesOpen;
     state.ceremonyStep = (sp.ceremony == null ? null : sp.ceremony);
+    if($("teeSheet").open && $("teeSave").hidden) openTees(false);
     state.adminKey = sp.adminKey; /* FIX11_20261204 */
     syncDiamondPts();
     // セットアップ画面の入力欄も合わせる

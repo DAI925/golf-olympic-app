@@ -1127,6 +1127,22 @@ body.tourney #hostGroup:not([hidden]),body.tourney #pcPhoto:not([hidden]){displa
 #roomCard #windsorOptions .row>div{min-width:0}
 #roomCard #windsorOptions .btn{width:100%}
 #nineNote{margin:8px 0 0}
+[data-correct]{width:100%;margin:8px 0 2px}
+[data-correct][hidden],.participant-mode [data-correct],.ceremony-full [data-correct]{display:none!important}
+#correction :is(select,input){min-width:0}
+#correction .g-pair>*{min-width:0}
+#correction select{font-size:16px;width:100%;text-overflow:ellipsis}
+#fixPrize{background:var(--green-soft);border-radius:12px;padding:10px 12px;margin-top:12px}
+#fixPrize>.fl{margin-top:0}
+#fixPrize .hint,#fixNote{margin-bottom:0}
+#fixHistory>div,#fixFlags,#fixFlags label{display:flex;gap:6px;align-items:center}
+#fixHistory>div{font-size:14px;justify-content:space-between;margin-top:6px;overflow-wrap:anywhere}
+#fixHistory button{flex:none;min-height:38px}
+#fixHistory .removed{text-decoration:line-through;opacity:.65}
+#fixFlags{justify-content:space-between;margin-top:8px;font-weight:700}
+#fixFlags label{min-height:40px}
+#fixError:not(:empty){padding:8px 16px;color:var(--red);font-size:14px;font-weight:700}
+
 </style></head>
 <body>
 <script>
@@ -1456,6 +1472,7 @@ if(/^#r=/i.test(location.hash)) document.body.classList.add("joining");</script>
 <div class="btn-row"><a data-open-screen target="_blank" rel="noopener noreferrer" class="btn small">投影画面を開く</a>
 <button data-copy-screen type="button" class="btn small">リンクをコピー</button><a data-mail-screen class="btn small">メールで送る</a></div>
 <p class="hint">投影先は閲覧専用です。リンクは会場の担当者だけにお渡しください。</p></details><div class="tap-controls"><button type="button" id="tapSound"></button><button type="button" id="tapVibration"></button></div>
+<button type="button" class="btn small" data-correct hidden>参加者の入力を修正</button>
 <div id="tapNotice" hidden>端末に日本語音声がないため、確認音を鳴らします。</div>
 </div>
 <div class="par-keyrow"><span class="par-shade" data-par="3">PAR 3</span><span class="par-shade" data-par="4">PAR 4</span><span class="par-shade" data-par="5">PAR 5</span><button type="button" id="readTees">全18Hの距離</button></div>
@@ -1501,6 +1518,7 @@ if(/^#r=/i.test(location.hash)) document.body.classList.add("joining");</script>
 
 <!-- ============ RESULT ============ -->
 <section class="view" id="view-result">
+<button type="button" class="btn small" data-correct hidden>参加者の入力を修正</button>
 <button class="btn primary" id="samplePodium" type="button">表彰式を見る（上位3名を自動発表）</button><div id="resultScreenLinks"><details class="project-links" hidden><summary>PCに映す</summary>
 <p>会場PCでアプリの「表彰式をPCに映す」を開き、ルームコード <b></b> を入力してください。下の投影用リンクからも接続できます。</p>
 <div class="btn-row"><a data-open-screen target="_blank" rel="noopener noreferrer" class="btn small">投影画面を開く</a>
@@ -1600,6 +1618,40 @@ if(/^#r=/i.test(location.hash)) document.body.classList.add("joining");</script>
 <div class="g-actions"><button type="button" id="readyBack" class="btn">設定に戻る</button><button type="submit" class="btn primary" id="readyGo">確定する</button></div>
 </form>
 </dialog>
+<dialog class="g-sheet" id="correction" aria-labelledby="correctionTitle">
+<form id="correctionForm">
+<div class="g-scroll">
+<small class="g-kicker">管理者専用</small>
+<h2 id="correctionTitle">参加者の入力を修正</h2>
+<div class="g-pair">
+<label>対象ホール<select id="fixHole"></select></label>
+<label>スコア修正対象<select id="fixPlayer"></select></label>
+</div>
+<section id="fixPrize">
+<label class="fl" for="fixWinner" id="fixAward"></label>
+<select id="fixWinner"></select>
+<div id="fixHistory"></div>
+<p class="hint">受賞者を変えても過去の申告は残ります。誤った申告だけ「削除」を選んでください。</p>
+</section>
+<div id="fixWhose" class="fl"></div>
+<div class="g-pair">
+<label>打数<input id="fixStrokes" type="number" inputmode="numeric" min="1" max="15" placeholder="未入力"></label>
+<label>パット<input id="fixPutts" type="number" inputmode="numeric" min="0" max="15" placeholder="未入力"></label>
+</div>
+<div id="fixOlympic">
+<label class="fl" for="fixMedal">オリンピック</label>
+<select id="fixMedal"></select>
+<div id="fixFlags"><label><input type="checkbox" id="fixSao">サオ</label><label><input type="checkbox" id="fixSand">砂</label><label><input type="checkbox" id="fixKeshi">消し</label></div>
+<label class="fl" id="fixAnimalRow">アニマルカード（枚）<input id="fixAnimal" type="number" min="0" max="9999" inputmode="numeric"></label>
+</div>
+<p id="fixNote" class="hint"></p>
+</div>
+<div id="fixError" role="alert"></div>
+<div class="g-actions"><button type="button" class="btn" id="fixCancel">キャンセル</button>
+<button type="submit" class="btn primary" id="fixSave">修正を保存</button></div>
+</form>
+</dialog>
+
 <dialog class="g-sheet" id="teeSheet" aria-labelledby="teeHead">
 <form id="teeForm">
 <div class="g-scroll">
@@ -5370,7 +5422,11 @@ function makeRow(c,p,i,previous,before) {
     const old=before ? marks(before[h]) : [];
     const now=marks(cell);
     for(const mark of new Set([...old,...now])){
-      if(old.includes(mark)!==now.includes(mark)) claims[h+"."+mark]=rev;
+      // Transferring a prize or medal may update two rows in either order.
+      // A release must not supersede the new holder's claim.
+      if(old.includes(mark)===now.includes(mark))continue;
+      if(!now.includes(mark) && p.scores.some(row=>marks(row[h]).includes(mark)))continue;
+      claims[h+"."+mark]=rev;
     }
   });
   return {protocol:4,rev,writer:clientId,player:p.players[i],cells:p.scores[i],claims};
@@ -5441,6 +5497,7 @@ function scheduleMerge(c){
           return old && (myPi!==i || old.reported===cell.reported) &&
             JSON.stringify(old,scrub)===JSON.stringify(cell,scrub);
         }));
+        const checked=participantMode() && myPi!=null ? [9,18].filter(end=>reviewed(myPi,end)) : [];
         state.scores=structuredClone(p.scores);
         if(silent){cleanSyncStatus();return}
         refreshTabGates();
@@ -5450,6 +5507,11 @@ function scheduleMerge(c){
           if(currentView==="progress") renderProgress();
           if(currentView==="card") renderCard();
           if(currentView==="result") renderResult();
+        }
+        const recheck=checked.find(end=>!reviewed(myPi,end));
+        if(recheck){
+          if($("scoreReview").open)$("scoreReview").close();
+          toast("スコアが修正されました。"+(recheck===9?"前半":"後半と通算")+"を再確認してください");
         }
       } finally { applyingRemote=false; }
     }
@@ -5650,6 +5712,8 @@ function participantMode(){
   return participantDemo || !!roomId && typeof isRoomAdmin === "function" && !isRoomAdmin();
 }
 function refreshJoinUI(){
+  document.querySelectorAll("[data-correct]").forEach(b=>b.hidden=!isRoomAdmin() || !!pairRole);
+  if(!isRoomAdmin() && $("correction").open)$("correction").close();
   renderScreenLinks();refreshLobby();
   var card = $("joinCard"); if(!card) return;
   var pm = participantMode();
@@ -6617,6 +6681,159 @@ function pairReceive(msg,mirror=false){
   else if(currentView==="progress")renderProgress();
   pairIndex++;pairReady=true;
 }
+
+// A correction uses its own player and hole, independent of the organizer's position.
+(()=>{
+  const dialog=$("correction"), form=$("correctionForm");
+  const hole=$("fixHole"), player=$("fixPlayer"), winner=$("fixWinner"), medal=$("fixMedal");
+  const flags={sao:$("fixSao"),sd:$("fixSand"),kh:$("fixKeshi")};
+  const removed=new Set();
+  let h,pi,key,previous,signature;
+  const allowed=()=>isRoomAdmin() && !pairRole && !ceremonyDemo && !ceremonyActive();
+  const snapshot=()=>JSON.stringify([roomId,state.players,state.playMode,animalEnabled(),goldIron(),
+    state.pars[h],targetKind(h),state.scores.map(row=>row[h])]);
+  function history(){
+    const order=key+"Order",bit=key==="np"?1:2;
+    return state.scores.map((row,i)=>({i,c:row[h]}))
+      .filter(({c})=>c[key] || c[order] || (c.reported&bit))
+      .sort((a,b)=>(a.c[order]||0)-(b.c[order]||0));
+  }
+  function renderHistory(){
+    const box=$("fixHistory");
+    box.replaceChildren();
+    for(const {i,c} of history()){
+      const row=document.createElement("div"),name=document.createElement("span"),btn=document.createElement("button");
+      name.textContent=state.players[i].name+(c[key]?"（現在の記録）":"");
+      name.classList.toggle("removed",removed.has(i));
+      btn.type="button";btn.className="btn small";btn.dataset.remove=i;
+      btn.textContent=removed.has(i)?"元に戻す":"削除";
+      btn.setAttribute("aria-label",state.players[i].name+"の申告を"+btn.textContent);
+      btn.onclick=()=>{
+        if(removed.has(i)){
+          removed.delete(i);
+          if(i===previous && winner.value==="-1")winner.value=String(i);
+        }else{
+          removed.add(i);
+          if(+winner.value===i)winner.value="-1";
+        }
+        renderHistory();preview();
+      };
+      row.append(name,btn);box.append(row);
+    }
+  }
+  function number(id){const el=$(id);return el.value===""?null:el.valueAsNumber}
+  function draft(){
+    const c={...state.scores[pi][h],s:number("fixStrokes"),p:number("fixPutts")};
+    if(state.playMode!=="comp"){
+      c.m=medal.value||null;
+      for(const k in flags)c[k]=flags[k].checked;
+      if(!$("fixAnimalRow").hidden)c.animal=number("fixAnimal")??0;
+    }
+    return c;
+  }
+  function preview(){
+    if(snapshot()!==signature){
+      $("fixSave").disabled=true;
+      $("fixError").textContent="入力が更新されました。いったん閉じて最新の記録を確認してください。";
+      return;
+    }
+    const c=draft(),old=state.scores[pi][h];
+    const dirty=Object.keys(c).some(k=>c[k]!==old[k]) || removed.size>0 || (key && +winner.value!==previous);
+    hole.disabled=player.disabled=!!dirty;
+    $("fixSave").disabled=!dirty;
+    const notes=[];
+    if(c.m && c.m!==old.m){
+      const owner=state.scores.findIndex(row=>row[h].m===c.m);
+      if(owner>=0)notes.push(state.players[owner].name+"さんから"+bdMedalName(c.m)+"を移します。");
+    }
+    if(old.s!=null && c.s==null)notes.push("打数を未入力に戻します。");
+    if(key && +winner.value>=0 && (+winner.value===pi?c:state.scores[+winner.value][h]).s==null)
+      notes.push("受賞者の打数が入るまで表彰対象になりません。");
+    notes.push("確認済みの打数やパットを変更すると、本人の再確認が必要です。");
+    $("fixNote").textContent=notes.join(" ");
+  }
+  function fill(){
+    h=+hole.value;pi=+player.value;
+    key=state.playMode==="olympic"?"np":targetKind(h);
+    signature=snapshot();removed.clear();
+    $("fixError").textContent="";
+    $("fixPrize").hidden=!key;
+    if(key){
+      $("fixAward").textContent=(h+1)+"番 "+targetTitle(key)+"の受賞者";
+      previous=state.scores.findIndex(row=>row[h][key]);
+      winner.replaceChildren(new Option("該当なし","-1"),...state.players.map((p,i)=>new Option(p.name,i)));
+      winner.value=String(previous);
+      renderHistory();
+    }
+    $("fixWhose").textContent=state.players[pi].name+"さんのスコア";
+    const c=state.scores[pi][h];
+    $("fixStrokes").value=c.s??"";$("fixPutts").value=c.p??"";
+    $("fixOlympic").hidden=state.playMode==="comp";
+    const choices=MEDALS.filter(m=>m.key===c.m || (goldIron()?Object.hasOwn(trioMedals,m.key):m.key!=="platinum" || state.players.length===5));
+    medal.replaceChildren(new Option("メダルなし",""),...choices.map(m=>new Option(m.name,m.key)));
+    medal.value=c.m||"";
+    for(const k in flags)flags[k].checked=!!c[k];
+    $("fixAnimalRow").hidden=!animalEnabled() || (h!==8 && h!==17);
+    $("fixAnimal").value=cardCount(c.animal);
+    preview();
+  }
+  for(const btn of document.querySelectorAll("[data-correct]"))btn.onclick=()=>{
+    if(!allowed())return;
+    hole.replaceChildren(...state.pars.map((par,i)=>new Option((i+1)+"番　"+(targetTitle(targetKind(i))||"PAR "+par),i)));
+    player.replaceChildren(...state.players.map((p,i)=>new Option(p.name,i)));
+    hole.value=String(state.hole);player.value=String(myPi??0);
+    fill();dialog.showModal();dialog.querySelector(".g-scroll").scrollTop=0;
+  };
+  hole.onchange=player.onchange=fill;
+  winner.onchange=()=>{removed.delete(+winner.value);renderHistory();preview()};
+  form.oninput=e=>{if(e.target!==hole && e.target!==player)preview()};
+  $("fixCancel").onclick=()=>dialog.close();
+  dialog.onclose=()=>{removed.clear();$("fixHistory").replaceChildren()};
+  form.onsubmit=e=>{
+    e.preventDefault();
+    if(!dialog.open || !allowed() || $("fixSave").disabled)return;
+    const fail=msg=>{$("fixError").textContent=msg};
+    if(channel && (channel.deferred || channel.rendering || !channel.ready || !anyMqttConnected())){
+      if(channel.deferred)scheduleMerge(channel);
+      return fail("同期を確認中です。少し待って再度保存してください。");
+    }
+    if(signature!==snapshot())return fail("入力が更新されました。いったん閉じて最新の記録を確認してください。");
+    const c=draft();
+    if(c.s!=null && c.p!=null && c.p>c.s)return fail("パット数は打数以下にしてください。");
+    const before=state.players.map((_,i)=>[reviewed(i,9),reviewed(i,18)]);
+    if(c.m && c.m!==state.scores[pi][h].m){
+      for(const row of state.scores)if(row[h].m===c.m)row[h].m=null;
+    }
+    state.scores[pi][h]=c;
+    if(key){
+      const order=key+"Order",bit=key==="np"?1:2;
+      for(const i of removed){
+        const cell=state.scores[i][h];
+        delete cell[order];cell[key]=false;
+        if(cell.reported)cell.reported&=~bit;
+        if(!cell.reported)delete cell.reported;
+      }
+      const next=+winner.value;
+      if(next!==previous){
+        for(const row of state.scores)row[h][key]=false;
+        if(next>=0){
+          const cell=state.scores[next][h];
+          cell[key]=true;
+          cell[order]=1+Math.max(...state.scores.map(row=>row[h][order]||0));
+        }
+      }
+    }
+    const again=[];
+    state.players.forEach((p,i)=>{
+      if(before[i].some((ok,j)=>ok && !reviewed(i,j?18:9))){
+        clearChangedReceipts(i);again.push(p.name);
+      }
+    });
+    dialog.close();
+    pushRoom();rerenderCurrentView();
+    toast((h+1)+"番を修正しました"+(again.length?"。再確認が必要です（"+again.join("・")+"）":""));
+  };
+})();
 
 initPhotos();initTargets();initCourseBook();
 if(!projectMode && !participantDemo && !pairRole && !location.hash && !sampleParams.has("demo") && sampleParams.get("course")==="windsor"){

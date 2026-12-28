@@ -981,6 +981,12 @@ body.tourney #hostGroup:not([hidden]),body.tourney #pcPhoto:not([hidden]){displa
 #prizePlan button[aria-pressed=true][data-kind=dk]{background:#ffe7b6;color:#593610;border-color:#d2ab61}
 #prizePlan button:disabled{cursor:default;opacity:.75}
 #prizeNotice{display:flex;gap:5px;align-items:center;justify-content:center;flex-wrap:wrap;margin:6px 0;padding:6px;border-radius:8px;background:#ffedbe;color:#4a310b;font-size:14px;font-weight:700;line-height:1.45}
+#npCarry:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;padding:7px 10px;margin:6px 0;background:#c7f6e9;color:#103d31;border-radius:9px;font-size:14px;font-weight:750;line-height:1.25;font-variant-numeric:tabular-nums}
+#npCarry strong{display:flex;align-items:baseline;gap:7px}
+#npCarry b{font-size:21px}
+#npCarry small{font-size:13px}
+#npCarry .pending{width:100%;font-weight:500;font-size:12px}
+@media(max-width:370px){#npCarry:not([hidden]){justify-content:center;padding:5px}}
 #prizeNotice b{font-size:17px}
 #prizeNotice span{font-size:12px;font-weight:700;border:1px solid #74591569;border-radius:5px;padding:0 5px}
 #prizeNotice[data-kind=np]{background:#c7f6e9;color:#123e35}
@@ -1485,6 +1491,7 @@ if(/^#r=/i.test(location.hash)) document.body.classList.add("joining");</script>
 <span class="prog" id="holeProg"></span>
 </div>
 <div id="teeBand"></div>
+<div id="npCarry" role="status" aria-atomic="true" hidden></div>
 <div id="prizeNotice" role="status" aria-live="polite" hidden></div>
 <button class="btn" id="btnJumpMissing" type="button"></button>
 </div>
@@ -1779,9 +1786,33 @@ function initTargets(){
   });
   renderTargets();
 }
+// Display the opportunity at the start of this hole, never the current claims.
+function updateNearPinCarry(h){
+  const box=$("npCarry");
+  if(state.playMode==="comp" || !state.carryover || !poolHole(h)){
+    box.hidden=true;
+    box.replaceChildren();
+    return;
+  }
+  const carry=poolAlloc(h,false,true).leftover;
+  const factor=holeFactor(h);
+  const base=state.medalPts.nearpin||0;
+  const pending=state.pars.slice(0,h).some((_,i)=>poolHole(i) && state.scores.some(row=>row[i].s==null));
+  const total=fmtPts(carry+base*factor)+"点";
+  const current=fmtPts(base)+"点"+(factor===2?" × 2":"");
+  const markup='<strong>ニアピン <b>'+total+'</b></strong>'+
+    '<small>繰越 '+fmtPts(carry)+'点 ＋ 今回 '+current+'</small>'+
+    (pending?'<small class="pending">暫定・前の対象ホールに未入力があります</small>':'');
+  if(box.innerHTML!==markup)box.innerHTML=markup;
+  box.hidden=false;
+  for(const label of $("entryList").querySelectorAll("[data-np-value]")){
+    const text=(pending?"暫定 ":"")+total;
+    if(label.textContent!==text)label.textContent=text;
+  }
+}
 function showTargetNotice(h,complete){
   const notice=$("prizeNotice"), here=targetKind(h), next=complete?targetKind(h+1):"";
-  const k=next||here;
+  const k=next||($("npCarry").hidden?here:"");
   const text=!k?"":next?'次は '+(h+2)+'番　<b>'+targetTitle(k)+'ホール</b>':
     '<span>このホール</span> <b>'+targetTitle(k)+'</b>　PAR '+state.pars[h];
   if(notice.innerHTML!==text)notice.innerHTML=text;
@@ -1791,7 +1822,7 @@ function targetControl(pi,h){
   const k=targetKind(h), guest=participantMode();
   if(!k || (guest && pi!==myPi))return "";
   const sp=k==="np"?"nearpin":"drakon", marked=prizeMarked(pi,h,k);
-  const points=k==="np" && state.playMode==="both"?'<small>ニアピン '+(state.medalPts.nearpin*holeFactor(h))+'点'+(state.carryover?'＋繰越':'')+'</small>':"";
+  const points=k==="np" && state.playMode==="both"?'<small>ニアピン '+(state.carryover?'<span data-np-value></span>':(state.medalPts.nearpin*holeFactor(h))+'点')+'</small>':"";
   const note=guest?'<p class="prize-help">'+(marked?"もう一度押すと自分の入力を取り消せます。":"現地で記録を更新したときに押してください。")+'結果は表彰式で発表します。</p>':"";
   return '<div class="tentative"><button type="button" class="medal'+(marked?" on-"+sp:"")+'" data-pi="'+pi+'" data-sp="'+sp+'">'+
     (h+1)+"番　"+targetTitle(k)+(guest?(marked?"":"を暫定入力"):"賞")+'</button>'+points+note+'</div>';
@@ -2235,7 +2266,7 @@ function fmtPts(x){ return (Math.round(x*10)/10).toLocaleString("ja-JP");}
    打数を入れていないホールの NP・消しは数えない。
    同じパー3で NP獲得者本人が付けた消しは無視する（NPと消しの重複入力
    対策。消しを優先はしない）。 */
-function poolAlloc(limit=18,hidePrizes=false){
+function poolAlloc(limit=18,hidePrizes=false,playedOnly=false){
 var n=state.players.length, baseNP=state.medalPts.nearpin||0, keshiPts=state.medalPts.keshi||0;
 var npPer=[], khPer=[], npTot=[], holes=[], i, h, j;
 for(i=0;i<n;i++){ var a=[],b=[]; for(h=0;h<limit;h++){ a.push(0); b.push(0);} npPer.push(a); khPer.push(b); npTot.push(0); holes.push(0);}
@@ -2263,6 +2294,8 @@ for(h=0;h<limit;h++){
 var w=winnersAt(h);
 var npBase=baseNP*holeFactor(h);
 if(poolHole(h)){
+// A preview may be opened ahead of play. Do not count untouched holes as carry.
+if(playedOnly && !state.scores.some(row=>row[h].s!=null))continue;
 streak++;
 var khOn=keshiAt(h);
 if(khOn.length){
@@ -3562,7 +3595,6 @@ $("holeDoubleBadge").style.display=olympic && isDoubleHole(h)?"":"none";
 var doneHoles=counts.filter(n=>who.length && n===who.length).length;
 $("holeProg").textContent=(who.length===1?"自分 ":"全員 ")+doneHoles+" / 18 H";
 renderGuide(who,counts[h]);
-showTargetNotice(h,who.length>0 && counts[h]===who.length);
 $("btnToResult").textContent=(olympic?(state.playMode==="both"?"順位・精算":"ポイント・精算"):"順位・賞")+"を見る →";
 
 var list=$("entryList"); list.innerHTML="";
@@ -3584,7 +3616,7 @@ return '<button class="medal'+on+'" data-pi="'+pi+'" data-m="'+m.key+'">'+m.name
 }).join("");
 var spOn = {nearpin: prizeMarked(pi,h,"np"), keshi: sc.kh, sao: sc.sao, sand: sc.sd};
 var spSmall = {
-nearpin: (state.medalPts.nearpin*fct)+'点'+((state.carryover && poolHole(h))? "＋繰越": "")+(fct===2?"（2倍）":""),
+nearpin: state.carryover && poolHole(h)?'<span data-np-value></span>':(state.medalPts.nearpin*fct)+'点'+(fct===2?"（2倍）":""),
 keshi: (state.medalPts.keshi*fct)+'点'+(fct===2?"（2倍）":""),
 sao: "1パット+"+(state.medalPts.sao*fct)+(autoSaoEnabled()?"／3パット以上は自動−":"／3パット以上−")+(state.medalPts.sao*fct)+(fct===2?"（2倍）":""),
 sand: (state.medalPts.sand*fct)+'点'+(fct===2?"（2倍）":"")
@@ -3631,6 +3663,8 @@ card.innerHTML =
 + (state.playMode==="olympic"?prizeHelp():targetControl(pi,h));
 list.appendChild(card);
 });
+updateNearPinCarry(h);
+showTargetNotice(h,who.length>0 && counts[h]===who.length);
 bindAnimalEntries(list,h);
 list.querySelectorAll('[data-sp=drakon],[data-sp=nearpin]').forEach(b=>{
   const active=b.classList.contains('on-'+b.dataset.sp);
@@ -5499,7 +5533,11 @@ function scheduleMerge(c){
         }));
         const checked=participantMode() && myPi!=null ? [9,18].filter(end=>reviewed(myPi,end)) : [];
         state.scores=structuredClone(p.scores);
-        if(silent){cleanSyncStatus();return}
+        if(silent){
+          // Earlier corrections can change the pool. Keep the rest of the UI private and stable.
+          if(currentView==="input" && !$("npCarry").hidden)updateNearPinCarry(state.hole);
+          cleanSyncStatus();return;
+        }
         refreshTabGates();
         refreshLockNotes();
         if(!followHostCeremony() && !enforceViewGate()){

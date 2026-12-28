@@ -740,9 +740,7 @@ body.joining .band,body.joining .wrap,body.joining nav.tabs,body.picking nav.tab
 body.joining #joinWait{display:block;margin:12vh auto;padding:20px;max-width:420px;text-align:center}
 #joinWait button{margin:14px auto 0}
 .participant-mode nav.tabs button{flex:1 1 25%}
-body.participant-mode:not(.picking) #joinCard>:not(.cal-options){display:none}
-body.participant-mode:not(.picking) #joinCard{background:none;border:0;padding:0;box-shadow:none;margin:4px 0}
-body.participant-mode:not(.picking) #joinCard .cal-options{margin:4px 0}
+body.participant-mode:not(.picking) #joinCard{display:none!important}
 </style>
 <style>
 .tap-controls,.mc-controls{display:flex;gap:5px;align-items:center}
@@ -763,7 +761,7 @@ body.participant-mode:not(.picking) #joinCard .cal-options{margin:4px 0}
 @media(max-height:730px){body.ceremony-full #ceremonyCard .ceremony-stage,body.ceremony-full #ceremonyCard .ceremony-wait{min-height:52vh}}
 </style>
 <style>
-.participant-mode :is(#settingsNotice,#hostExport,#btnBigUi,#btnFocusMine,.tap-controls,#tapNotice,#inputDiamondNote,#resultSettingsCard,#dpCard,#view-setup,[data-view=setup],#bandMeta span:nth-last-child(-n+2)){display:none!important}
+.participant-mode :is(.project-links,#resultScreenLinks,#shareCard,#secHead7,#settingsNotice,#hostExport,#btnBigUi,#btnFocusMine,.tap-controls,#tapNotice,#inputDiamondNote,#resultSettingsCard,#dpCard,#view-setup,[data-view=setup],#bandMeta span:nth-last-child(-n+2)){display:none!important}
 .participant-mode .mc-panel{width:min(100%,230px)}
 .participant-mode .mc-controls{padding:0;background:none;border:none}
 .participant-mode #mcSound{font-size:15px;border:1px solid var(--line)}
@@ -823,7 +821,7 @@ body.projecting #screenLobby [hidden]{display:none!important}
 body.participant-sample #sampleTop{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#0c4035;color:white;padding:10px max(14px,calc((100vw - 830px)/2));font-size:14px;font-weight:700}
 #sampleTop small{font-size:12px;color:#d6ebd9;font-weight:500}
 #sampleTop a{color:#f7df9c;text-decoration:none;padding:5px 0;font-size:13px}
-body.participant-sample .cal-options,body.participant-sample #inputRoomBar .sync-status-text,body.participant-sample #joinCard>p:last-child,body.participant-sample.picking #restartSample,body.participant-sample.ceremony-full #sampleTop{display:none!important}
+body.participant-sample #inputRoomBar .sync-status-text,body.participant-sample #joinCard>p:last-child,body.participant-sample.picking #restartSample,body.participant-sample.ceremony-full #sampleTop{display:none!important}
 body.participant-sample #sampleHint{display:block;margin:0 auto 6px;color:var(--green);font-size:14px;font-weight:700}
 body.participant-sample #inputRoomBar{margin-block:6px}
 body.participant-sample #samplePodium{display:block;margin:14px auto;width:min(100%,480px)}
@@ -1434,10 +1432,6 @@ if(/^#r=/i.test(location.hash)) document.body.classList.add("joining");</script>
 <div class="card" id="joinCard" style="display:none">
 <div id="joinInfo" style="font-weight:800;font-size:18px;line-height:1.4"></div>
 <p class="hint" id="joinSub" style="margin:4px 0 12px"></p>
-<details class="setup-fold cal-options"><summary>カレンダーに追加</summary>
-<p class="hint cal-hint"></p><div class="cal-buttons">
-<button class="btn small" type="button" data-cal="google">Google カレンダー</button>
-<button class="btn small" type="button" data-cal="ics">iPhone・Outlook（.ics）</button></div></details>
 <div id="joinPick">
 <label class="fl" style="margin-top:0">あなたは誰ですか？（自分の名前をタップしてください）</label>
 <div id="joinNames"></div><p id="sampleIntro" hidden>9番と18番の入力、ハーフごとの確認を体験できます。架空のラウンドで、入力内容は保存されません。</p>
@@ -4324,7 +4318,7 @@ if(step<stages.length) html+='<button class="btn primary" id="btnCeremonyNext" t
 html+='<button class="btn" id="btnCeremonyEnd" type="button" style="flex:1">'+(ceremonyDemo? "デモを終える":"表彰式を終える")+'</button></div>';
 }
 card.innerHTML=golfSound.controls()+html;
-card.querySelector(".mc-controls").insertAdjacentHTML("beforeend",'<button type="button" data-full>全画面</button>');
+if(isRoomAdmin() || projectMode)card.querySelector(".mc-controls").insertAdjacentHTML("beforeend",'<button type="button" data-full>全画面</button>');
 fullscreenLabel();
 golfSound.bind(step,stages[step-1]);
 if(isNew)card.scrollTop=0;
@@ -4569,6 +4563,7 @@ $("inRoundUnit").addEventListener("change", function(){ state.roundUnit=+this.va
 $("inRoundMode").addEventListener("change", function(){ state.roundMode=this.value; renderResultSoft();});
 
 function buildShareText(){
+if(!isRoomAdmin()){ $("shareText").value=""; return; }
 var ranks=rankings(); var st=settlement();
 var lines=[];
 lines.push("⛳ ゴルフ結果");
@@ -5640,14 +5635,13 @@ function refreshJoinUI(){
   var pm = participantMode();
   document.body.classList.toggle("participant-mode", pm);
   document.body.classList.toggle("picking",pm && myPi==null && !ceremonyActive());
-  for(const id of ["view-setup","resultSettingsCard","hostExport","settingsNotice"]){
+  for(const id of ["view-setup","resultSettingsCard","resultScreenLinks","secHead7","shareCard","hostExport","settingsNotice"]){
     const el=$(id);el.inert=pm;el.hidden=pm;
   }
   if(pm){
     $("settingsNotice").classList.remove("show");
     $("settingsNoticeText").textContent="";
     $("shareText").value="";
-    if(currentView==="result" && !ceremonyActive() && allReviewed())buildShareText();
   }
   document.querySelector('nav.tabs [data-view=setup]').disabled=pm;
   if(!pm || projectMode){ card.style.display = "none"; return; }
@@ -6184,7 +6178,7 @@ function updatePrep(){
       (state.startTime?"カレンダーの現地時刻で "+state.startTime+" から5時間の予定です。":"スタート時刻が未設定のため終日予定です。")+
       (participantUrl(roomId)?"参加リンク付きです。予定の共有範囲をご確認ください。":"参加リンクは含まれません。")+"登録後の変更は自動反映されません。";
   });
-  document.querySelectorAll("[data-cal]").forEach(b=>b.disabled=!state.date);
+  document.querySelectorAll("[data-cal]").forEach(b=>b.disabled=!isRoomAdmin() || !state.date);
 }
 function rosterReady(){
   if(!$("rosterPaste").value.trim() || $("bulkBox").hidden) return true;
@@ -6280,6 +6274,7 @@ function calendarFile(evt){
   }).join("\r\n")+"\r\n";
 }
 document.querySelectorAll("[data-cal]").forEach(btn=>btn.onclick=()=>{
+  if(!isRoomAdmin())return;
   const evt=golfEvent();
   if(!evt){toast("プレー日と時刻を確認してください");return;}
   const a=document.createElement("a");
@@ -6296,14 +6291,21 @@ document.querySelectorAll("[data-cal]").forEach(btn=>btn.onclick=()=>{
 });
 
 function screenUrl(){
+  if(!isRoomAdmin())return "";
   const link=participantUrl(roomId);
   return link?link.replace("#r=","?screen=1#r="):"";
 }
 function renderScreenLinks(){
   const url=screenUrl();
   document.querySelectorAll(".project-links").forEach(box=>{
-    box.hidden=!url || projectMode;
-    if(box.hidden)return;
+    box.hidden=!url;
+    if(!url){
+      box.open=false;
+      box.querySelector("b").textContent="";
+      box.querySelectorAll("a").forEach(a=>a.removeAttribute("href"));
+      box.querySelector("[data-copy-screen]").onclick=null;
+      return;
+    }
     box.querySelector("b").textContent=roomId;
     box.querySelector("[data-open-screen]").href=url;
     box.querySelector("[data-copy-screen]").onclick=()=>copyTextGeneric(url,"投影用リンクをコピーしました");
